@@ -42,6 +42,7 @@ src/
   lib/env.ts            WebGL, mobile and reduced-motion checks
   generated/            written by tools/make_layers.py
 public/hero/            layer images from the asset pipeline
+public/brand/           the ResilientNav mark (the project's own logo)
 public/models/          .glb models from sculpt/ (meshopt-compressed)
 public/blueprints/      .svg drawings from sculpt/
 sculpt/                 Sculta-Pipe scripts and their build script

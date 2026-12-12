@@ -25,7 +25,7 @@ export const heroUrls = {
 
 // The colour layers also come 640 px wide (tools/make_responsive.py).
 export const heroSrcSet = (name: 'photo' | 'plate' | 'person' | 'drone') =>
-  `${asset(`hero/${name}-640.webp`)} 640w, ${heroUrls[name]} 960w`
+  `${asset(`hero/${name}-640.webp`)} 640w, ${heroUrls[name]} ${layers.width}w`
 
 // The photo panel's width (index.css: --pw on desktop, full width below).
 export const heroSizes = '(min-width: 1024px) min(75vh, 58vw), 100vw'

@@ -283,7 +283,9 @@ def main() -> int:
     # Sky plate: below the skyline, each column mirrors the real sky above it, so
     # the drift shader can move the clouds without pulling tree or person pixels
     # into the sky. (LaMa cannot invent 70% of a frame of plausible sky.)
-    sky_plate = mirror_sky(plate, sky)
+    # The drone's area counts as sky here: without it the skyline of the columns
+    # behind the drone sits above the drone, and the mirror draws a vertical streak.
+    sky_plate = mirror_sky(plate, sky | dilate(drone, k))
 
     # Depth of the plate: the subjects are gone, so their depth is filled too,
     # row by row (ground depth is nearly constant along a row), otherwise the

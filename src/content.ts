@@ -216,7 +216,13 @@ export type Project = {
   kind?: string
   period?: { start: string; end: string | null }
   summary: string
-  parts?: readonly { name: string; text: string }[]
+  tagline?: string
+  problem?: string
+  parts?: readonly { name: string; text: string; tags?: readonly string[] }[]
+  runsOn?: readonly string[]
+  testing?: string
+  evidence?: readonly { value: string; label: string }[]
+  evidenceNote?: string
   hardware?: readonly string[]
   functions?: readonly string[]
   demo?: readonly DemoLine[]
@@ -255,21 +261,43 @@ export const projects: readonly Project[] = [
     feature: 'blueprint',
     name: 'ResilientNav',
     kind: 'Founder & lead developer · personal venture · ongoing',
-    summary: 'A development and testing platform for GPS-resilient navigation algorithms.',
+    tagline: 'Navigation that keeps working when GPS does not.',
+    summary:
+      'A navigation SDK for UAV makers. It fuses GNSS, inertial sensors, cameras and maps into one position and attitude solution, and tells the autopilot how far to trust it, including while GNSS is jammed, spoofed or gone.',
+    problem:
+      'When satellite signals are jammed, spoofed or lost, a drone keeps flying on a position that silently drifts. ResilientNav is built to notice, to keep estimating from the other sensors, and to report honestly how good its answer is.',
     parts: [
       {
         name: 'ResilientNav-SDK',
-        text: 'Full navigation stack: AHRS, GNSS/INS, VIO (SLAM, loop closure, optimization, MSCKF) and visual positioning (VPS).',
+        text: 'The estimators and the runtime, in one C++17 core with no heap allocation and a C API.',
+        tags: [
+          'GNSS/INS error-state filter',
+          'Integrity monitoring',
+          'AHRS',
+          'Visual-inertial odometry (MSCKF, sliding window)',
+          'Loop closure',
+          'Visual positioning (VPS)',
+        ],
       },
       {
         name: 'ResilientNav-SIM',
-        text: 'Simulator with mission planning, an integrated open-source autopilot, multiple aircraft, sensor models and environments, configurable camera and sensor mounting, and GNSS fault scenarios including signal loss and spoofing.',
+        text: 'A simulator to fly it all before hardware exists: mission planning, an integrated open-source autopilot, multiple aircraft, sensor models and environments, configurable camera and sensor mounting, and GNSS fault scenarios including signal loss and spoofing.',
       },
       {
         name: 'ResilientNav-CFG',
-        text: 'FSM-based configurator that sets up and manages the SDK.',
+        text: 'A desktop configurator. It validates every setting, designs navigation strategies as state machines (which sensors to rely on, what counts as a failure, how to recover) and compiles them into the bundle the SDK runs. The SDK executes; the configurator never runs a competing runtime.',
       },
     ],
+    runsOn: ['Cortex-M4F and M7 microcontrollers', 'Linux companion computers', 'MAVLink 2 to the autopilot', 'ROS 2 bridge'],
+    testing:
+      'Tested by replaying simulated flights with injected faults (GNSS outages, jumps and delays) and real PX4 flight logs. Every acceptance criterion points to a report that can be regenerated.',
+    evidence: [
+      { value: '0.29 m', label: 'horizontal RMSE over a simulated 10-minute figure-8 flight' },
+      { value: '100%', label: 'of epochs in simulated 5, 15 and 30 s GNSS outages where the true error stayed inside the reported bound' },
+      { value: '44 KB', label: 'of RAM for the full GNSS/INS estimator on an emulated Cortex-M4F, with no heap' },
+      { value: 'Repeatable', label: 'to the bit: replaying the same flight twice gives an identical output file' },
+    ],
+    evidenceNote: 'Simulation and emulation results from the project\'s v1 baseline report, 31 Oct 2026. Not flight-test or hardware results. The source code is private.',
     links: [],
   },
   {

@@ -1,85 +1,85 @@
 {
-  "source": "hero-960.jpg",
-  "width": 960,
-  "height": 1280,
+  "source": "hero-1920.png",
+  "width": 1200,
+  "height": 1600,
   "depthModel": "depth-anything/Depth-Anything-V2-Small-hf",
   "segmentModel": "facebook/sam2.1-hiera-large",
   "inpaintModel": "big-lama",
   "person": {
     "bbox": [
-      0.5760416666666667,
-      0.3296875,
-      0.9260416666666667,
+      0.5783333333333334,
+      0.329375,
+      0.9258333333333333,
       1.0
     ],
-    "depth": 0.812
+    "depth": 0.8257
   },
   "drone": {
     "bbox": [
-      0.15416666666666667,
-      0.27578125,
-      0.47291666666666665,
-      0.43515625
+      0.15333333333333332,
+      0.275625,
+      0.47833333333333333,
+      0.433125
     ],
-    "depth": 0.1119,
+    "depth": 0.1248,
     "anchor": [
-      0.3135,
-      0.4352
+      0.3158,
+      0.4331
     ]
   },
-  "skyCoverage": 0.302,
+  "skyCoverage": 0.3012,
   "leftEdge": [
     {
       "at": 0.0,
-      "color": "#dce3f3"
+      "color": "#dbe4f3"
     },
     {
       "at": 0.083,
-      "color": "#cfd4e0"
+      "color": "#ccd3e0"
     },
     {
       "at": 0.167,
-      "color": "#a9b2c4"
+      "color": "#a9b1c3"
     },
     {
       "at": 0.25,
-      "color": "#e3e4eb"
+      "color": "#e0e4ec"
     },
     {
       "at": 0.333,
-      "color": "#b4c0d7"
+      "color": "#b2bfd5"
     },
     {
       "at": 0.417,
-      "color": "#2e3024"
+      "color": "#2a2f23"
     },
     {
       "at": 0.5,
-      "color": "#a09185"
+      "color": "#a2958b"
     },
     {
       "at": 0.583,
-      "color": "#a59b91"
+      "color": "#a59f97"
     },
     {
       "at": 0.667,
-      "color": "#c1b7ab"
+      "color": "#bdb7b0"
     },
     {
       "at": 0.75,
-      "color": "#c0b6aa"
+      "color": "#bfb8b2"
     },
     {
       "at": 0.833,
-      "color": "#b7ada3"
+      "color": "#b7b1ad"
     },
     {
       "at": 0.917,
-      "color": "#aea498"
+      "color": "#b3ada8"
     },
     {
       "at": 1.0,
-      "color": "#b5aba1"
+      "color": "#b6b0a9"
     }
   ]
 }

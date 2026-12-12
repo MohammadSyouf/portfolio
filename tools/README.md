@@ -96,9 +96,24 @@ trace in `src/hero/layers.ts`, which was traced by hand along the asphalt crack.
 
 ### Current inputs
 
-The layers in the repo were made from the 960×1280 copy of the photo. When the
-full-resolution original is available, rerun the script on it; nothing else
-changes.
+Only a 960×1280 copy of the photo exists. It is upscaled 2× with Real-ESRGAN
+before the layers are made:
+
+```sh
+pip install spandrel
+curl -L -o tools/.cache/RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+tools/.venv/Scripts/python tools/enhance_photo.py tools/source/hero-960.jpg tools/source/hero-1920.png
+tools/.venv/Scripts/python tools/make_layers.py tools/source/hero-1920.png
+tools/.venv/Scripts/python tools/make_responsive.py
+```
+
+`enhance_photo.py` uses the general-photo model (`RealESRGAN_x4plus`,
+BSD-3-Clause), runs it in tiles at 4× and reduces the result to 2×. It has no
+face model, and over the head it blends 65% plain bicubic back in, so the
+upscaler cannot redraw facial features. This is AI upscaling: it sharpens and
+cleans, but the extra pixels are inferred, not recorded. If the original
+full-resolution photo turns up, skip `enhance_photo.py` and run
+`make_layers.py` on it directly; nothing else changes.
 
 ### Smaller copies for phones
 
