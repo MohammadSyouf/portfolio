@@ -1,13 +1,13 @@
-// WP-04 · 02: ResilientNav, full screen with a blueprint. The Sculta drawing of
-// the three-layer stack (SDK, SIM, CFG) is revealed by a scan pass as the
-// section scrolls in and stays beside the text; the text says what the project
-// is, what problem it solves, what its three parts do, where it runs and what
+// WP-04 · 02: ResilientNav, full screen. A diagram of how the three products fit
+// together is revealed by a scan pass beside the text; the text says what the
+// project is, what problem it solves, what its parts do, where it runs and what
 // has been shown (labelled as simulation and emulation).
 import { useLayoutEffect, useRef } from 'react'
 import { projects } from '../content'
 import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
+import RnDiagram from './RnDiagram'
 
 const project = projects.find((p) => p.id === 'resilientnav')!
 
@@ -51,21 +51,9 @@ export default function ResilientNavFeature() {
         {/* The drawing stays in view while the text scrolls past it. */}
         <div className="relative lg:sticky lg:top-24">
           <div ref={sheet} className="relative">
-            <img
-              src={asset('blueprints/stack.svg')}
-              width={1200}
-              height={900}
-              alt="Blueprint of an abstract three-layer stack, one plate each for the SDK, the simulator and the configurator."
-              className="w-full mix-blend-multiply"
-              loading="lazy"
-              onError={(e) => {
-                // No drawing: hide the whole column, caption included.
-                const col = e.currentTarget.parentElement?.parentElement
-                if (col) col.style.display = 'none'
-              }}
-            />
+            <RnDiagram />
           </div>
-          <p className="readout mt-2 text-heather-800">Illustration · Sculta drawing of an abstract stack</p>
+          <p className="readout mt-2 text-heather-800">Diagram · how the three products fit together</p>
         </div>
 
         <div>

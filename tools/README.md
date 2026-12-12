@@ -7,7 +7,7 @@ neither the site's build nor GitHub Actions needs Python, a GPU or any models.
 |---|---|---|---|
 | A. Hero layers (2.5D from the photo) | `tools/make_layers.py` | `public/hero/*`, `public/og.jpg`, `src/generated/hero-layers.json` | done |
 | B1. Quadcopter model (F450 CAD frame + Sculta avionics) | `tools/make_quad.py` | `public/models/quad.glb` | done |
-| B2. Section forms and blueprints (Sculta) | `npm run assets:sculpt` | `public/models/{imu,stack}.glb`, `public/blueprints/*.svg` | done |
+| B2. Section forms and blueprints (Sculta) | `npm run assets:sculpt` | `public/models/imu.glb`, `public/blueprints/*.svg` | done |
 | C. Compression (gltf-transform, meshopt) | inside both scripts | in place | done |
 
 ## A. Hero layers
