@@ -22,7 +22,6 @@ export default function Hero() {
   const [settled, setSettled] = useState(() => mode === 'css')
   const [onScreen, setOnScreen] = useState(true)
   const panel = useRef<HTMLDivElement>(null)
-  const scanText = useRef<HTMLSpanElement>(null)
 
   // If the scene has not loaded in time, show the photo instead.
   useEffect(() => {
@@ -44,9 +43,7 @@ export default function Hero() {
   }, [])
 
   const onReady = useCallback(() => setMode((m) => (m === 'loading' ? 'webgl' : m)), [])
-  const onProgress = useCallback((p: number) => {
-    if (scanText.current) scanText.current.textContent = String(Math.round(p * 100)).padStart(3, '0')
-  }, [])
+  const onProgress = useCallback(() => {}, [])
   const onSettled = useCallback(() => setSettled(true), [])
   const onLost = useCallback(() => {
     setMode('css')
@@ -102,9 +99,6 @@ export default function Hero() {
           </a>
         </div>
         <MotionToggle className="mt-8" />
-        <p className="readout mt-auto hidden pt-10 text-ink lg:block">
-          Scan <span ref={scanText}>{settled ? '100' : '000'}</span>% · 2.5D depth layers from one photo · not a 3D scan
-        </p>
       </div>
 
       {/* The photograph. */}
