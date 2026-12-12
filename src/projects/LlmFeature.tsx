@@ -1,4 +1,4 @@
-// WP-04 opener: the LLM-guided quadcopter, full screen. On desktop with WebGL
+// WP-04 · 02: the LLM-guided quadcopter, full screen. On desktop with WebGL
 // the stage is pinned while you scroll: the drone cut out of the hero photo
 // gives way to the Sculta 3D model, which turns, explodes into labelled parts
 // and reassembles. Elsewhere the stage shows the model's blueprint.
@@ -104,17 +104,13 @@ export default function LlmFeature() {
   return (
     <section
       ref={section}
-      id="projects"
-      aria-labelledby="projects-h"
+      aria-labelledby="llm-h"
       className={`relative px-6 sm:px-10 lg:pl-28 ${use3d ? 'lg:h-svh' : ''} py-20 lg:py-0`}
     >
       <div className="mx-auto grid h-full max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-14">
         <div className="lg:py-10">
-          <p className="readout text-heather-800">WP-04 · Projects · 01 — lead project</p>
-          <h2 id="projects-h" className="sr-only">
-            Projects
-          </h2>
-          <h3 className="mt-3 text-[clamp(2.1rem,3.8vw,3.1rem)] leading-[0.98] font-[450] tracking-[-0.015em]">{project.name}</h3>
+          <p className="readout text-heather-800">WP-04 · Projects · 02</p>
+          <h3 id="llm-h" className="mt-3 text-[clamp(2.1rem,3.8vw,3.1rem)] leading-[0.98] font-[450] tracking-[-0.015em]">{project.name}</h3>
           <p className="readout mt-4 text-heather-800">
             {project.kind} · {fmt(project.period!.start)} – {fmt(project.period!.end!)}
           </p>

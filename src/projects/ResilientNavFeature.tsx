@@ -1,4 +1,4 @@
-// WP-04 · 02: ResilientNav, full screen. A diagram of how the three products fit
+// WP-04 · 01: ResilientNav, the first project, full screen. A diagram of how the three products fit
 // together is revealed by a scan pass beside the text; the text says what the
 // project is, what problem it solves, what its parts do, where it runs and what
 // has been shown (labelled as simulation and emulation).
@@ -57,7 +57,7 @@ export default function ResilientNavFeature() {
         </div>
 
         <div>
-          <p className="readout text-heather-800">WP-04 · Projects · 02</p>
+          <p className="readout text-heather-800">WP-04 · Projects · 01</p>
           <div className="mt-3 flex items-center gap-4">
             {/* The project's own mark: a ring with a dotted gap (the lost signal) around a heading arrow. */}
             <img

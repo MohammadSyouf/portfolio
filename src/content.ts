@@ -233,30 +233,6 @@ export type Project = {
 
 export const projects: readonly Project[] = [
   {
-    id: 'llm-quad',
-    feature: 'hero',
-    name: 'LLM-Guided UAV Control',
-    kind: 'Senior undergraduate design project, JUST',
-    period: { start: '2024-03', end: '2025-02' },
-    summary:
-      'Fine-tuned an LLM to translate natural-language commands into UAV control functions, running on a Jetson Nano linked to a PX4 flight controller over UART.',
-    hardware: ['Quadcopter', 'PX4 flight controller', 'NVIDIA Jetson Nano', 'UART link', 'GPS'],
-    functions: ['Arm', 'Disarm', 'Take off', 'Land', 'Go to waypoint'],
-    // The phrasing of these commands is illustrative; the five actions are the
-    // functions the system supported. The original code is no longer available.
-    demo: [
-      { command: 'Get ready to fly.', action: 'ARM' },
-      { command: 'Take off.', action: 'TAKEOFF' },
-      { command: 'Fly to the first waypoint.', action: 'GOTO WAYPOINT 1' },
-      { command: 'Come down and land.', action: 'LAND' },
-      { command: 'Shut the motors off.', action: 'DISARM' },
-    ],
-    demoNote:
-      'Illustrative phrasing. The model mapped commands like these to five flight functions: arm, disarm, take off, land and go to waypoint.',
-    result: 'Validated autonomous mission execution on real hardware.',
-    links: [],
-  },
-  {
     id: 'resilientnav',
     feature: 'blueprint',
     name: 'ResilientNav',
@@ -298,6 +274,30 @@ export const projects: readonly Project[] = [
       { value: 'Repeatable', label: 'to the bit: replaying the same flight twice gives an identical output file' },
     ],
     evidenceNote: 'Simulation and emulation results from the project\'s v1 baseline report, 31 Oct 2026. Not flight-test or hardware results. The source code is private.',
+    links: [],
+  },
+  {
+    id: 'llm-quad',
+    feature: 'hero',
+    name: 'LLM-Guided UAV Control',
+    kind: 'Senior undergraduate design project, JUST',
+    period: { start: '2024-03', end: '2025-02' },
+    summary:
+      'Fine-tuned an LLM to translate natural-language commands into UAV control functions, running on a Jetson Nano linked to a PX4 flight controller over UART.',
+    hardware: ['Quadcopter', 'PX4 flight controller', 'NVIDIA Jetson Nano', 'UART link', 'GPS'],
+    functions: ['Arm', 'Disarm', 'Take off', 'Land', 'Go to waypoint'],
+    // The phrasing of these commands is illustrative; the five actions are the
+    // functions the system supported. The original code is no longer available.
+    demo: [
+      { command: 'Get ready to fly.', action: 'ARM' },
+      { command: 'Take off.', action: 'TAKEOFF' },
+      { command: 'Fly to the first waypoint.', action: 'GOTO WAYPOINT 1' },
+      { command: 'Come down and land.', action: 'LAND' },
+      { command: 'Shut the motors off.', action: 'DISARM' },
+    ],
+    demoNote:
+      'Illustrative phrasing. The model mapped commands like these to five flight functions: arm, disarm, take off, land and go to waypoint.',
+    result: 'Validated autonomous mission execution on real hardware.',
     links: [],
   },
   {

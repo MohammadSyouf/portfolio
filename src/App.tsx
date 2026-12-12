@@ -67,8 +67,11 @@ export default function App() {
             <About />
             <Skills />
             <Timeline />
-            <LlmFeature />
-            <ResilientNavFeature />
+            <div id="projects">
+              <h2 className="sr-only">Projects</h2>
+              <ResilientNavFeature />
+              <LlmFeature />
+            </div>
             <ProjectList />
             <Contact />
           </>
