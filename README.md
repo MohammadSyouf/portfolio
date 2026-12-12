@@ -69,11 +69,14 @@ the site never needs Python.
 
 ## Deploy (GitHub Pages)
 
-The repo was created and Pages enabled once, like this:
+One-time setup, in this order:
 
 ```bash
 gh repo create portfolio --public --source . --push
+# Pages must be switched to "GitHub Actions" before a deploy can succeed;
+# the first run, started by the push above, fails at configure-pages.
 gh api -X POST repos/MohammadSyouf/portfolio/pages -f build_type=workflow
+gh workflow run deploy.yml
 ```
 
 After that, every push to `main` runs `.github/workflows/deploy.yml`: lint,
