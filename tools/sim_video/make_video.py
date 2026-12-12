@@ -25,7 +25,7 @@ W, H, BAND = 1280, 864, 144           # frame; footage is W x (H - BAND)
 FOOT_H = H - BAND
 PAPER, INK, HEATHER, STORM = "#dfe1e6", "#23262e", "#484959", "#8d94a7"
 SIGNAL = "#8f223a"                     # the site's red on light grounds
-NAVY, SIGNAL_LIFT, SIGNAL_SOFT = "#0a1d32", "#d0485a", "#e8a0ab"
+NAVY, TEAL, TAGLINE = "#0a1d32", "#2cd3bd", "#9db0c5"   # the logo intro's own navy, teal and tagline grey
 DISSOLVE = 0.4
 
 CHAPTERS = ["Aircraft and terrain", "Environments", "Mission planner", "GNSS faults", "Weather and light",
@@ -125,14 +125,14 @@ def end_card_png(path):
     im = Image.new("RGB", (W, H), NAVY)
     d = ImageDraw.Draw(im)
     top = 250
-    d.rectangle((120, top, 124, top + 360), fill=SIGNAL_LIFT)
-    tracked(d, (156, top), "COMING SOON", font("IBMPlexMono-500.ttf", 20), SIGNAL_SOFT, 3)
+    d.rectangle((120, top, 124, top + 360), fill=TEAL)
+    tracked(d, (156, top), "COMING SOON", font("IBMPlexMono-500.ttf", 20), TEAL, 3)
     f_t = font("Newsreader-Regular.ttf", 76)
     d.text((156, top + 50), "ResilientNav-SDK", font=f_t, fill="#eef0f3")
     d.text((156, top + 140), "and ResilientNav-CFG", font=f_t, fill="#eef0f3")
     f_s = font("Newsreader-Italic.ttf", 32)
-    d.text((156, top + 270), "The navigation SDK and the strategy configurator", font=f_s, fill="#b4bdc9")
-    d.text((156, top + 316), "are the next releases.", font=f_s, fill="#b4bdc9")
+    d.text((156, top + 270), "The navigation SDK and the strategy configurator", font=f_s, fill=TAGLINE)
+    d.text((156, top + 316), "are the next releases.", font=f_s, fill=TAGLINE)
     im.save(path)
 
 
