@@ -3,6 +3,7 @@
 // hero photo, draws itself down the log as you scroll.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { education, experience, honors } from '../content'
+import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 import SectionHead from './SectionHead'
@@ -95,7 +96,7 @@ export default function Timeline() {
 
           <ol ref={list} className="space-y-20 pl-14 sm:pl-20">
             {experience.map((r) => (
-              <li key={r.role + r.org} data-wp className="relative">
+              <li key={r.role + r.org} data-wp className={`relative ${r.photo ? 'lg:pr-[24.5rem]' : ''}`}>
                 <Marker />
                 <p className="readout text-heather-800">
                   {fmt(r.start)} – {fmt(r.end)} · {months(r.start, r.end)} months · {r.place}
@@ -116,6 +117,27 @@ export default function Timeline() {
                     </div>
                   ))}
                 </div>
+                {r.photo && (
+                  // The photo stands in front of the entry, on its right (below it on small screens).
+                  <figure className="mt-6 lg:absolute lg:top-0 lg:right-0 lg:z-10 lg:mt-0 lg:w-[22rem] lg:rotate-[1.5deg]">
+                    <img
+                      src={asset(`${r.photo.src}-480.webp`)}
+                      srcSet={`${asset(`${r.photo.src}-480.webp`)} 480w, ${asset(`${r.photo.src}.webp`)} ${r.photo.width}w`}
+                      sizes="(min-width: 1024px) 22rem, 90vw"
+                      width={r.photo.width}
+                      height={r.photo.height}
+                      alt={r.photo.alt}
+                      loading="lazy"
+                      className="block w-full rounded-sm border-[6px] border-cloud-50 shadow-[0_10px_30px_-12px_rgba(35,38,46,0.55)]"
+                      onError={(e) => {
+                        // No photo: hide the caption with it.
+                        const f = e.currentTarget.parentElement
+                        if (f) f.style.display = 'none'
+                      }}
+                    />
+                    <figcaption className="readout mt-2 text-heather-800">{r.photo.caption}</figcaption>
+                  </figure>
+                )}
               </li>
             ))}
 

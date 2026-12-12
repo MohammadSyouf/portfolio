@@ -20,6 +20,11 @@ Setup, once:
 
 Run:
     tools/.venv/Scripts/python tools/enhance_photo.py tools/source/hero-960.jpg tools/source/hero-1920.png
+
+Other photos: give each face as --head left,top,right,bottom (fractions), e.g. the
+Orange award photo (two people):
+    tools/.venv/Scripts/python tools/enhance_photo.py tools/source/orange-award.jpg tools/source/orange-2x.png \
+      --head 0.46,0.13,0.59,0.36 --head 0.67,0.2,0.8,0.4
 """
 from __future__ import annotations
 
@@ -72,6 +77,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src", type=Path)
     ap.add_argument("dst", type=Path)
+    ap.add_argument(
+        "--head",
+        action="append",
+        type=lambda t: tuple(float(v) for v in t.split(",")),
+        help="a head box as left,top,right,bottom fractions of the frame (repeat per person); default: the hero photo's",
+    )
     ap.add_argument("--no-blend", action="store_true", help="model output everywhere, face included")
     args = ap.parse_args()
 
@@ -85,7 +96,8 @@ def main() -> None:
     ai = upscale_x4(model, img, device).resize(target, Image.LANCZOS)
     if not args.no_blend:
         plain = img.resize(target, Image.BICUBIC)
-        m = feather((target[1], target[0]), HEAD, 0.03)[..., None] * FACE_BLEND
+        heads = args.head or [HEAD]
+        m = np.maximum.reduce([feather((target[1], target[0]), hb, 0.03) for hb in heads])[..., None] * FACE_BLEND
         mixed = np.asarray(ai, np.float32) * (1 - m) + np.asarray(plain, np.float32) * m
         ai = Image.fromarray(np.clip(mixed + 0.5, 0, 255).astype(np.uint8))
     args.dst.parent.mkdir(parents=True, exist_ok=True)

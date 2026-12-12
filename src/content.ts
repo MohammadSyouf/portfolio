@@ -29,6 +29,7 @@ export const about = [
 ] as const
 
 export type ExperienceItem = { name: string | null; points: readonly string[] }
+export type Photo = { src: string; alt: string; caption: string; width: number; height: number }
 export type Role = {
   role: string
   org: string
@@ -36,6 +37,7 @@ export type Role = {
   start: string // YYYY-MM
   end: string
   items: readonly ExperienceItem[]
+  photo?: Photo // shown beside the entry
 }
 
 export const experience: readonly Role[] = [
@@ -78,6 +80,13 @@ export const experience: readonly Role[] = [
     place: 'Amman, Jordan',
     start: '2023-07',
     end: '2023-10',
+    photo: {
+      src: 'photos/orange-award',
+      alt: 'Two members of team BaGuard in black team shirts hold the winner\'s cheque of the Orange Summer Challenge 2023, 1000 JOD, in front of the event screen.',
+      caption: 'Winners of the Orange Summer Challenge 2023 (AIoT), 10 October 2023',
+      width: 960,
+      height: 720,
+    },
     items: [
       {
         name: null,
