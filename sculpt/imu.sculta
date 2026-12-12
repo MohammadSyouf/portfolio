@@ -1,7 +1,0 @@
-# Section form: an inertial "gimbal": three orthogonal rings around a core.
-# An abstract emblem for the Systems section, not a model of real hardware.
-units("mm")
-ring_x = torus(60, 3) | rot(0, 90, 0) | mat("storm", color=(0.55, 0.58, 0.66), metallic=0.6, roughness=0.35)
-ring_y = torus(52, 3) | rot(90, 0, 0) | mat("heather", color=(0.40, 0.41, 0.49), metallic=0.6, roughness=0.35)
-ring_z = torus(44, 3) | mat("ink", color=(0.14, 0.15, 0.18), metallic=0.6, roughness=0.35)
-core = sphere(12) | mat("signal", color=(0.56, 0.13, 0.23), roughness=0.4)

@@ -4,7 +4,6 @@
 // Hover or focus any node to light up its connections.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { evidence, skills } from '../content'
-import { asset } from '../lib/env'
 import SectionHead from './SectionHead'
 
 type Edge = { from: string; to: string; d: string }
@@ -87,16 +86,6 @@ export default function Skills() {
       <div className="mx-auto max-w-6xl">
         <div className="flex items-end justify-between gap-6">
           <SectionHead n={2} id="skills" title="Systems" kicker="skills, and where they were used" />
-          <img
-            src={asset('blueprints/imu.svg')}
-            width={1200}
-            height={900}
-            alt=""
-            aria-hidden="true"
-            className="hidden w-56 opacity-70 mix-blend-multiply lg:block"
-            loading="lazy"
-            onError={(e) => (e.currentTarget.style.display = 'none')}
-          />
         </div>
         <p className="mt-6 max-w-[60ch] text-[1.05rem] leading-snug text-heather-800">
           Hover or focus a project to see the skills it used, or a skill to see where it was used. Only links stated

@@ -79,8 +79,6 @@ the site never needs Python.
 - `quad.sculta`: the quadcopter from the photo, as an approximate
   F450-class model. It provides the quad blueprint and the avionics (PX4
   flight controller, GPS mast, Jetson Nano) of the 3D model.
-- `imu.sculta`: an abstract section form, labelled as
-  such on the page.
 
 The 3D quadcopter itself (`public/models/quad.glb`) is built by
 `tools/make_quad.py` from a CAD model of the F450 frame plus those avionics; see

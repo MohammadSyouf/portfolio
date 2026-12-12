@@ -20,7 +20,6 @@ const MODELS = [
   // quad: only the blueprint comes from here. public/models/quad.glb is built by
   // tools/make_quad.py (F450 CAD frame + this script's avionics).
   { name: 'quad', title: 'LLM QUADCOPTER (APPROX. F450-CLASS MODEL)', drawingOnly: true },
-  { name: 'imu', title: 'SECTION FORM: GIMBAL RINGS (ABSTRACT)' },
 ]
 
 // Sculta's drawing colours -> site palette (see src/index.css).
