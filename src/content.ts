@@ -25,7 +25,7 @@ export const about = [
   'At MARS Robotics I designed MARSNAV: a 24-state GNSS/INS that fuses five sensors at 1 kHz on bare-metal PIC firmware.',
   'It was validated over 20+ hours of fixed-wing flight and now ships as a commercial product.',
   'When GPS is gone, I use cameras: a visual positioning system holding under 15 m RMS error at up to 1,000 m AGL.',
-  'Now I am building ResilientNav, an SDK, simulator and configurator for GPS-resilient navigation.',
+  'Now I am building ResilientNav, an SDK, simulator and configurator for GPS and GPS-denied resilient navigation.',
 ] as const
 
 export type ExperienceItem = { name: string | null; points: readonly string[] }
