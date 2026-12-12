@@ -6,7 +6,6 @@ import { projects } from '../content'
 import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
-import FlightReplay from './FlightReplay'
 import SimVideo from './SimVideo'
 
 const project = projects.find((p) => p.id === 'resilientnav')!
@@ -80,8 +79,6 @@ export default function ResilientNavFeature() {
             </p>
           </figcaption>
         </figure>
-
-        <FlightReplay />
 
         <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
           <div>
