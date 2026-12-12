@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { waypoints } from '../content'
 import { scrollToId } from '../lib/scroll'
 
-export default function WaypointRail() {
+// sections: bumped when the sections below the hero mount, to observe them.
+export default function WaypointRail({ sections }: { sections: boolean }) {
   const [current, setCurrent] = useState<string>(waypoints[0].id)
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function WaypointRail() {
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [])
+  }, [sections])
 
   return (
     <nav aria-label="Sections" className="fixed top-1/2 left-6 z-40 hidden -translate-y-1/2 lg:block">

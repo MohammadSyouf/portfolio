@@ -44,6 +44,8 @@ function Blueprint() {
     <div className="mt-6">
       <img
         src={asset('blueprints/quad.svg')}
+            width={1200}
+            height={900}
         alt="Three-view blueprint of the quadcopter model: front, side, top and isometric views."
         className="w-full mix-blend-multiply"
         loading="lazy"

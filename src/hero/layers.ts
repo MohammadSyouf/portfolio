@@ -23,6 +23,13 @@ export const heroUrls = {
   sky: asset('hero/sky.png'),
 }
 
+// The colour layers also come 640 px wide (tools/make_responsive.py).
+export const heroSrcSet = (name: 'photo' | 'plate' | 'person' | 'drone') =>
+  `${asset(`hero/${name}-640.webp`)} 640w, ${heroUrls[name]} 960w`
+
+// The photo panel's width (index.css: --pw on desktop, full width below).
+export const heroSizes = '(min-width: 1024px) min(75vh, 58vw), 100vw'
+
 function luminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16)
   const ch = (c: number) => {

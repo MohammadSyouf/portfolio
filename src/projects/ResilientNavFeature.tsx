@@ -49,6 +49,8 @@ export default function ResilientNavFeature() {
           <div ref={sheet} className="relative">
             <img
               src={asset('blueprints/stack.svg')}
+            width={1200}
+            height={900}
               alt="Blueprint of an abstract three-layer stack, one plate each for the SDK, the simulator and the configurator."
               className="w-full mix-blend-multiply"
               loading="lazy"

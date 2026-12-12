@@ -28,12 +28,12 @@ export function startScroll(): () => void {
   }
 }
 
-/** Scroll to a section id, smoothly when Lenis is running. */
-export function scrollToId(id: string): void {
+/** Scroll to a section id: smoothly when Lenis is running, or at once (immediate). */
+export function scrollToId(id: string, immediate = false): void {
   const el = document.getElementById(id)
   if (!el) return
-  if (lenis) lenis.scrollTo(el)
-  else el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  if (lenis) lenis.scrollTo(el, { immediate })
+  else el.scrollIntoView({ behavior: immediate || prefersReducedMotion() ? 'auto' : 'smooth' })
   // Move focus for keyboard and screen-reader users.
   el.setAttribute('tabindex', '-1')
   el.focus({ preventScroll: true })

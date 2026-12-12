@@ -2,17 +2,19 @@
 // with reduced motion, and as the fallback if the WebGL scene fails.
 import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../lib/env'
-import { heroUrls, layers } from './layers'
+import { heroSizes, heroSrcSet, heroUrls, layers } from './layers'
 
-type Props = { visible: boolean }
+// ghost: while the WebGL scene loads, the photo shows faded and still, so the
+// panel is never empty; it fades out as the scan takes over.
+type Props = { visible: boolean; ghost?: boolean }
 
-export default function HeroCss({ visible }: Props) {
+export default function HeroCss({ visible, ghost = false }: Props) {
   const root = useRef<HTMLDivElement>(null)
 
   // Subtle parallax: pointer on desktop, scroll on touch. Off with reduced motion.
   useEffect(() => {
     const el = root.current
-    if (!el || !visible || prefersReducedMotion()) return
+    if (!el || !visible || ghost || prefersReducedMotion()) return
     const fine = window.matchMedia('(pointer: fine)').matches
     let tx = 0
     let ty = 0
@@ -45,7 +47,7 @@ export default function HeroCss({ visible }: Props) {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('scroll', onScroll)
     }
-  }, [visible])
+  }, [visible, ghost])
 
   // Shift per layer, in % of the frame: far layers move against the pointer.
   const layer = (depth: number) => ({
@@ -57,17 +59,17 @@ export default function HeroCss({ visible }: Props) {
     <div
       ref={root}
       className="absolute inset-0 overflow-hidden transition-opacity duration-700"
-      style={{ opacity: visible ? 1 : 0 }}
+      style={{ opacity: visible ? (ghost ? 0.45 : 1) : 0, filter: ghost ? 'grayscale(1)' : undefined }}
       aria-hidden="true"
     >
       {/* The untouched photo first: it paints at once (it is preloaded) and the
           layers above it then take over with parallax. */}
-      <img src={heroUrls.photo} alt="" className={img} fetchPriority="high" />
-      <img src={heroUrls.plate} alt="" className={img} style={layer(0.2)} decoding="async" />
+      <img src={heroUrls.photo} srcSet={heroSrcSet('photo')} sizes={heroSizes} alt="" className={img} fetchPriority="high" />
+      <img src={heroUrls.plate} srcSet={heroSrcSet('plate')} sizes={heroSizes} alt="" className={img} style={layer(0.2)} decoding="async" />
       <div className={`${img} motion-safe:animate-[hover-bob_3.6s_ease-in-out_infinite]`}>
-        <img src={heroUrls.drone} alt="" className={img} style={layer(Math.max(layers.drone.depth, 0.32))} decoding="async" />
+        <img src={heroUrls.drone} srcSet={heroSrcSet('drone')} sizes={heroSizes} alt="" fetchPriority="high" className={img} style={layer(Math.max(layers.drone.depth, 0.32))} decoding="async" />
       </div>
-      <img src={heroUrls.person} alt="" className={img} style={layer(layers.person.depth)} decoding="async" />
+      <img src={heroUrls.person} srcSet={heroSrcSet('person')} sizes={heroSizes} alt="" className={img} style={layer(layers.person.depth)} decoding="async" />
     </div>
   )
 }

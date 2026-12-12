@@ -100,6 +100,18 @@ The layers in the repo were made from the 960×1280 copy of the photo. When the
 full-resolution original is available, rerun the script on it; nothing else
 changes.
 
+### Smaller copies for phones
+
+After `make_layers.py`, run:
+
+```sh
+tools/.venv/Scripts/python tools/make_responsive.py
+```
+
+It writes 640 px-wide copies of the four colour layers (`*-640.webp`). The CSS
+hero and the preload in `index.html` offer them through `srcset`, so phones and
+1x desktops download about a third of the bytes.
+
 ## B1. Quadcopter model
 
 `public/models/quad.glb` is the model in the projects section's exploded view.

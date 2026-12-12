@@ -108,7 +108,7 @@ export default function Hero() {
       {/* The photograph. */}
       <div ref={panel} className="hero-panel relative overflow-hidden bg-[var(--sky0)]">
         <div className="hero-photo absolute inset-0">
-          <HeroCss visible={!useGL} />
+          <HeroCss visible={mode !== 'webgl'} ghost={mode === 'loading'} />
           {useGL && (
             <Suspense fallback={null}>
               <HeroScene

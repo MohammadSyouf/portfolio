@@ -44,7 +44,7 @@ export default function ProjectList() {
               className={`grid gap-4 border-b border-storm-400/60 py-12 md:grid-cols-12 md:gap-8 ${i % 2 ? 'md:text-right' : ''}`}
             >
               <div className={`md:col-span-3 ${i % 2 ? 'md:order-2' : ''}`}>
-                <p className="font-mono text-[clamp(2.4rem,5vw,4rem)] leading-none text-storm-400" aria-hidden="true">
+                <p className="font-mono text-[clamp(2.4rem,5vw,4rem)] leading-none text-heather-600" aria-hidden="true">
                   {String(i + 3).padStart(2, '0')}
                 </p>
                 {p.period && (

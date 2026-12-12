@@ -7,7 +7,8 @@ import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 import SectionHead from './SectionHead'
 
-const DIM = 0.16
+// Unread words stay at 3:1 contrast or better (large text, WCAG AA).
+const DIM = 0.55
 
 export default function About() {
   const { motion } = useCapabilities()

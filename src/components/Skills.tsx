@@ -89,6 +89,8 @@ export default function Skills() {
           <SectionHead n={2} id="skills" title="Systems" kicker="skills, and where they were used" />
           <img
             src={asset('blueprints/imu.svg')}
+            width={1200}
+            height={900}
             alt=""
             aria-hidden="true"
             className="hidden w-56 opacity-70 mix-blend-multiply lg:block"
