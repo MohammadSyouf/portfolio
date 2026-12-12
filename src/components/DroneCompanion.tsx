@@ -6,8 +6,9 @@
 // are, with a dashed trail behind it, and it lands at the last waypoint. It keeps
 // away from the mouse cursor: it eases out of the cursor's way, leans into the
 // escape and glides back to its path when the cursor leaves.
-// Desktop only (the rail is hidden below lg) and off with reduced motion, where
-// the photo stays as is.
+// On phones and tablets (no rail) the loop runs over the photo's sky and the open road,
+// clear of the person, and after the first scroll the drone docks, small, on the right
+// edge with the same dashed trail. Off with reduced motion, where the photo stays as is.
 import { useEffect, useRef } from 'react'
 import mini from '../generated/drone-mini.json'
 import { asset } from '../lib/env'
@@ -18,6 +19,8 @@ import { gsap } from '../lib/scroll'
 const END_W = 68 // width on the rail, px
 const RAIL_X = 29 // centre of the rail line, px from the left edge
 const DRONE_X = 33 // centre of the drone beside it
+const PHONE_W = 34 // width when docked on a phone, px
+const PHONE_EDGE = 20 // centre of the docked drone, px from the right edge
 const LAUNCH_MS = 3800 // the scan has resolved by then
 const CRUISE = 125 // px per second along the loop
 const ASPECT = mini.height / mini.width
@@ -67,6 +70,9 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
   useEffect(() => {
     if (!motion || !drone.current || !lean.current || !trail.current) return
     const mq = window.matchMedia('(min-width: 1024px)')
+    let railX = RAIL_X
+    let droneX = DRONE_X
+    let endW = END_W
     // Home (on the photo's drone, viewport px at scroll 0), its size, the loop, the rail ends.
     let sx = 0
     let sy = 0
@@ -79,6 +85,11 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       [1, 1],
     ])
     const measure = () => {
+      const desk = mq.matches
+      railX = desk ? RAIL_X : window.innerWidth - PHONE_EDGE
+      droneX = desk ? DRONE_X : railX
+      endW = desk ? END_W : PHONE_W
+      if (trail.current) trail.current.style.left = `${railX}px`
       const panel = document.querySelector<HTMLElement>('.hero-panel')
       if (panel) {
         const r = panel.getBoundingClientRect()
@@ -88,6 +99,23 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
         sx = L + ((bx0 + bx1) / 2) * r.width
         sy = T + ((by0 + by1) / 2) * r.height
         sw = (bx1 - bx0) * r.width
+        if (!desk) {
+          // Phones: the text is above the photo. Fly over the sky (above his head, which is the
+          // lower right of the photo) and the open road on the left.
+          const P = (fx: number, fy: number): [number, number] => [L + fx * r.width, T + fy * r.height]
+          loop = sampleLoop([
+            [sx, sy],
+            P(0.4, 0.12),
+            P(0.72, 0.1),
+            P(0.92, 0.2),
+            P(0.62, 0.26),
+            P(0.3, 0.1),
+            P(0.1, 0.28),
+            P(0.14, 0.52),
+            P(0.36, 0.7),
+            P(0.46, 0.5),
+          ])
+        } else {
         // Keep clear of the headline and the buttons: the loop's left side runs
         // in the gap beside the text, and its low side in the field under it.
         const h1 = document.querySelector<HTMLElement>('.hero-field h1')?.getBoundingClientRect()
@@ -115,6 +143,13 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
           [L + 0.14 * r.width, lowY - 10], // the road
           [L + 0.3 * r.width, T + 0.55 * r.height],
         ])
+        }
+      }
+      if (!desk) {
+        y0 = 72
+        y1 = window.innerHeight - 64
+        if (trail.current) trail.current.style.top = `${y0}px`
+        return
       }
       const dots = document.querySelectorAll<HTMLElement>('nav[aria-label="Sections"] li > a > span:first-child')
       if (dots.length >= 2) {
@@ -166,12 +201,6 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     document.documentElement.addEventListener('mouseleave', onLeave)
 
     const tick = () => {
-      if (!mq.matches) {
-        setOp(0)
-        setTrailO(0)
-        setDroneAway(0)
-        return
-      }
       if (width !== sw) {
         width = sw
         gsap.set(el, { width: sw })
@@ -209,11 +238,11 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       // The first screen of scrolling: leave the loop, fly to the rail.
       const t = clamp01(ss / (vh * 0.9))
       const e = ease(t)
-      const x = lerp(mx, DRONE_X, e)
+      const x = lerp(mx, droneX, e)
       const y = lerp(my, railY, e) - 80 * Math.sin(Math.PI * t) // a lift on the way
       // A touch larger when low in the frame (nearer the camera).
       const wLoop = sw * (0.8 + 0.3 * clamp01(my / vh))
-      const w = lerp(wLoop, END_W, e)
+      const w = lerp(wLoop, endW, e)
 
       // Keep away from the cursor: inside a ring around it the drone is pushed to the ring's edge
       // (smoothly), never off the screen, and the push fades out as the cursor goes.
@@ -270,7 +299,7 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
 
   if (!motion) return null
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[39] hidden lg:block">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[39]">
       {/* Where it has been on the way down: a dashed red line from the first waypoint. */}
       <div
         ref={trail}
