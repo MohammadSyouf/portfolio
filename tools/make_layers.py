@@ -302,6 +302,10 @@ def main() -> int:
     a_drone = (feather(drone, 0.8) * 255).astype(np.uint8)
     save_webp(np.dstack([rgb, a_person]), out / "person.webp", 88)
     save_webp(np.dstack([rgb, a_drone]), out / "drone.webp", 88)
+    # The cut-out keeps a fringe of the original sky: peel it (see defringe.py).
+    from defringe import defringe
+
+    defringe(Image.open(out / "drone.webp")).save(out / "drone.webp", "WEBP", quality=88, method=6, exact=True)
     save_png(plate_depth, out / "depth.png")
     save_png(cv2.GaussianBlur(d8, (0, 0), 1.0), out / "depth_full.png")
     save_png((feather(drift, 1.5) * 255).astype(np.uint8), out / "sky.png")

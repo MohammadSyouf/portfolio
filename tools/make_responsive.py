@@ -9,7 +9,10 @@ the preload in index.html). Rerun after make_layers.py:
 """
 from pathlib import Path
 
+import sys
 from PIL import Image, ImageFilter
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 HERO = Path(__file__).resolve().parent.parent / 'public/hero'
 WIDTH = 640
@@ -61,42 +64,12 @@ from PIL import ImageDraw
 
 ImageDraw.Draw(icon).line([(198, 94), (198, 119)], fill=(34, 34, 38, 255), width=3)
 
-# The cut-out keeps a fringe of the original sky: bluish-white pixels along its
-# edge, some of them fully opaque. Peel them from the outside in, through pixels
-# that look like sky only (the frame is neutral white and stops the peel), then
-# soften the edge a little (no erosion: it would eat the thin GPS cable).
-a = np.array(icon).astype(int)
-r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
-sky = ((b - r >= 14) & (r >= 140)) | ((al < 200) & (r + g + b > 450))
-gone = al < 40
+# The edge's leftover sky (the full-size layer is already clean; the blade
+# removal above left a few new edge pixels).
+from defringe import defringe
 
-
-def touches(m):
-    t = np.zeros_like(m)
-    t[1:, :] |= m[:-1, :]
-    t[:-1, :] |= m[1:, :]
-    t[:, 1:] |= m[:, :-1]
-    t[:, :-1] |= m[:, 1:]
-    t[1:, 1:] |= m[:-1, :-1]
-    t[:-1, :-1] |= m[1:, 1:]
-    t[1:, :-1] |= m[:-1, 1:]
-    t[:-1, 1:] |= m[1:, :-1]
-    return t
-
-
-for _ in range(80):
-    grow = sky & touches(gone) & ~gone
-    if not grow.any():
-        break
-    gone |= grow
-# Sky seen through gaps in the frame is enclosed, so the peel cannot reach it:
-# clear the clearly bluish, bright pixels wherever they are.
-gone |= (b - r >= 18) & (r + g + b > 560)
-al = np.where(gone, 0, al)
-alpha = Image.fromarray(al.astype('uint8')).filter(ImageFilter.GaussianBlur(0.5))
-a[..., 3] = np.array(alpha)
-icon = Image.fromarray(a.astype('uint8'), 'RGBA')
-print('fringe pixels peeled:', int(gone.sum()))
+icon = defringe(icon)
+print('fringe peeled (tools/defringe.py)')
 print('blade pixels removed:', int((np.array(mask) > 0).sum()))
 icon.save(HERO / 'drone-mini.webp', 'WEBP', quality=84, method=6, exact=True)
 W, H = drone.size
