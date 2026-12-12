@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import 'lenis/dist/lenis.css';
+
+/* Palette sampled from the hero photograph (see tools/README.md). */
+@theme {
+  --color-cloud-50: #dfe1e6;
+  --color-sky-200: #c9d3e2;
+  --color-storm-400: #8d94a7;
+  --color-heather-600: #67697d;
+  --color-heather-800: #484959;
+  --color-charcoal-900: #3e4144;
+  --color-ink: #23262e;
+  --color-olive-700: #504f3d;
+  --color-asphalt-300: #bab0a4;
+  --color-signal: #8f223a;
+  --color-signal-lift: #d0485a; /* for marks on dark backgrounds only, never text */
+
+  --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-cloud-50);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-cloud-50);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .dark-zone :focus-visible {
+    outline-color: var(--color-signal-lift);
+  }
+}
+
+@layer components {
+  /* Small monospace readouts: waypoint numbers, coordinates, dates. */
+  .readout {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .skip-link {
+    position: fixed;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.6rem 1rem;
+    background: var(--color-ink);
+    color: var(--color-cloud-50);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+/* Hero layout. Desktop: the sky field on the left continues the photo's left
+   edge; the 3:4 photo panel sits on the right, as tall as the viewport allows.
+   Mobile: the field sits above the photo in the photo's top sky colour. */
+.hero {
+  --pw: min(75svh, 58vw);
+}
+.hero-field {
+  background: var(--sky0);
+}
+.hero-panel {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+}
+@media (min-width: 1024px) {
+  .hero {
+    height: calc(var(--pw) * 4 / 3);
+  }
+  .hero-field {
+    background: var(--edge);
+  }
+  .hero-panel {
+    width: var(--pw);
+    height: 100%;
+  }
+  .hero-photo {
+    mask-image: linear-gradient(to right, transparent 0, #000 14%);
+  }
+}
+
+/* Drone hover bob for the CSS (non-WebGL) hero. */
+@keyframes hover-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -0.9%, 0);
+  }
+}
+
+@keyframes dash-draw {
+  from {
+    stroke-dashoffset: var(--path-len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

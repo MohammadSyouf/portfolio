@@ -1,0 +1,8 @@
+# Asset pipeline (tools/make_layers.py). Install torch and torchvision first,
+# from the index that matches your GPU (see tools/README.md); then:
+#   pip install -r tools/requirements.txt
+transformers==5.27.1
+huggingface_hub==2.7.0
+numpy==2.5.5
+pillow==13.0.0
+opencv-python-headless==5.1.0.95

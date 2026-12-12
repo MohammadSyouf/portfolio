@@ -1,0 +1,85 @@
+{
+  "source": "hero-960.jpg",
+  "width": 960,
+  "height": 1280,
+  "depthModel": "depth-anything/Depth-Anything-V2-Small-hf",
+  "segmentModel": "facebook/sam2.1-hiera-large",
+  "inpaintModel": "big-lama",
+  "person": {
+    "bbox": [
+      0.5760416666666667,
+      0.3296875,
+      0.9260416666666667,
+      1.0
+    ],
+    "depth": 0.812
+  },
+  "drone": {
+    "bbox": [
+      0.15416666666666667,
+      0.27578125,
+      0.47291666666666665,
+      0.43515625
+    ],
+    "depth": 0.1119,
+    "anchor": [
+      0.3135,
+      0.4352
+    ]
+  },
+  "skyCoverage": 0.302,
+  "leftEdge": [
+    {
+      "at": 0.0,
+      "color": "#dce3f3"
+    },
+    {
+      "at": 0.083,
+      "color": "#cfd4e0"
+    },
+    {
+      "at": 0.167,
+      "color": "#a9b2c4"
+    },
+    {
+      "at": 0.25,
+      "color": "#e3e4eb"
+    },
+    {
+      "at": 0.333,
+      "color": "#b4c0d7"
+    },
+    {
+      "at": 0.417,
+      "color": "#2e3024"
+    },
+    {
+      "at": 0.5,
+      "color": "#a09185"
+    },
+    {
+      "at": 0.583,
+      "color": "#a59b91"
+    },
+    {
+      "at": 0.667,
+      "color": "#c1b7ab"
+    },
+    {
+      "at": 0.75,
+      "color": "#c0b6aa"
+    },
+    {
+      "at": 0.833,
+      "color": "#b7ada3"
+    },
+    {
+      "at": 0.917,
+      "color": "#aea498"
+    },
+    {
+      "at": 1.0,
+      "color": "#b5aba1"
+    }
+  ]
+}
