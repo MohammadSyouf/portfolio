@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { person } from '../content'
 import { hasWebGL, isMobileLike, prefersReducedMotion } from '../lib/env'
 import { scrollToId } from '../lib/scroll'
+import MotionToggle from '../components/MotionToggle'
 import FlightPath from './FlightPath'
 import HeroCss from './HeroCss'
 import { layers, leftEdgeGradient } from './layers'
@@ -100,6 +101,7 @@ export default function Hero() {
             GitHub ↗
           </a>
         </div>
+        <MotionToggle className="mt-8" />
         <p className="readout mt-auto hidden pt-10 text-ink lg:block">
           Scan <span ref={scanText}>{settled ? '100' : '000'}</span>% · 2.5D depth layers from one photo · not a 3D scan
         </p>

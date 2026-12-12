@@ -128,7 +128,7 @@ export default function LlmFeature() {
         </div>
 
         {/* Stage */}
-        <div ref={stage} className="relative aspect-square w-full lg:aspect-auto lg:h-[78svh]">
+        <div ref={stage} className={`relative w-full ${use3d ? 'aspect-square lg:aspect-auto lg:h-[78svh]' : ''}`}>
           {use3d ? (
             <>
               {near && (
