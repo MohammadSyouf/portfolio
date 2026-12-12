@@ -1,7 +1,6 @@
 // WP-04 · 01: ResilientNav, the first project, full screen. A tour video captured from the simulator
 // is revealed by a scan pass beside the text; the text says what the
-// project is, what problem it solves, what its parts do, where it runs and what
-// has been shown (labelled as simulation and emulation).
+// project is, what problem it solves and what its parts do.
 import { useLayoutEffect, useRef } from 'react'
 import { projects } from '../content'
 import { asset } from '../lib/env'
@@ -114,41 +113,6 @@ export default function ResilientNavFeature() {
               </li>
             ))}
           </ol>
-
-          {project.runsOn && (
-            <div data-part className="mt-10">
-              <p className="readout text-heather-800">Runs on</p>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {project.runsOn.map((t) => (
-                  <li key={t} className="readout rounded-sm border border-storm-400 px-2 py-1 text-ink">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {project.testing && (
-            <div data-part className="mt-8">
-              <p className="readout text-heather-800">How it is tested</p>
-              <p className="mt-1 text-[1.05rem] leading-snug">{project.testing}</p>
-            </div>
-          )}
-
-          {project.evidence && (
-            <div data-part className="mt-8">
-              <p className="readout text-heather-800">What the SDK has shown so far</p>
-              <dl className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                {project.evidence.map((e) => (
-                  <div key={e.value} className="border-t border-storm-400 pt-2">
-                    <dt className="text-[clamp(1.8rem,2.6vw,2.3rem)] leading-none font-[450] tracking-[-0.01em]">{e.value}</dt>
-                    <dd className="mt-2 text-[0.98rem] leading-snug text-heather-800">{e.label}</dd>
-                  </div>
-                ))}
-              </dl>
-              {project.evidenceNote && <p className="readout mt-4 text-heather-800">{project.evidenceNote}</p>}
-            </div>
-          )}
 
           {project.links.length > 0 && (
             <ul className="mt-8 flex gap-4">

@@ -229,10 +229,6 @@ export type Project = {
   tagline?: string
   problem?: string
   parts?: readonly { name: string; text: string; tags?: readonly string[]; status?: string }[]
-  runsOn?: readonly string[]
-  testing?: string
-  evidence?: readonly { value: string; label: string }[]
-  evidenceNote?: string
   hardware?: readonly string[]
   functions?: readonly string[]
   demo?: readonly DemoLine[]
@@ -287,16 +283,6 @@ export const projects: readonly Project[] = [
         text: 'A desktop configurator. It validates every setting, designs navigation strategies as state machines (which sensors to rely on, what counts as a failure, how to recover) and compiles them into the bundle the SDK runs. The SDK executes; the configurator never runs a competing runtime.',
       },
     ],
-    runsOn: ['Cortex-M4F and M7 microcontrollers', 'Linux companion computers', 'MAVLink 2 to the autopilot', 'ROS 2 bridge'],
-    testing:
-      'Tested by replaying simulated flights with injected faults (GNSS outages, jumps and delays) and real PX4 flight logs. Every acceptance criterion points to a report that can be regenerated.',
-    evidence: [
-      { value: '0.29 m', label: 'horizontal RMSE over a simulated 10-minute figure-8 flight' },
-      { value: '100%', label: 'of epochs in simulated 5, 15 and 30 s GNSS outages where the true error stayed inside the reported bound' },
-      { value: '44 KB', label: 'of RAM for the full GNSS/INS estimator on an emulated Cortex-M4F, with no heap' },
-      { value: 'Repeatable', label: 'to the bit: replaying the same flight twice gives an identical output file' },
-    ],
-    evidenceNote: 'Simulation and emulation results from the project\'s v1 baseline report, 31 Oct 2026. Not flight-test or hardware results. The source code is private.',
     links: [],
   },
   {
