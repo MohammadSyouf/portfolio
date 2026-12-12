@@ -3,7 +3,9 @@
 // the hero: the sky, the road, and the open field beside the text. On the first
 // scroll it leaves the loop, flies left across the hero while shrinking and
 // joins the waypoint rail; from there its height is how far down the page you
-// are, with a dashed trail behind it, and it lands at the last waypoint.
+// are, with a dashed trail behind it, and it lands at the last waypoint. It keeps
+// away from the mouse cursor: it eases out of the cursor's way, leans into the
+// escape and glides back to its path when the cursor leaves.
 // Desktop only (the rail is hidden below lg) and off with reduced motion, where
 // the photo stays as is.
 import { useEffect, useRef } from 'react'
@@ -146,6 +148,22 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     let mx = sx
     let my = sy
     let vx = 0
+    // The cursor (viewport px; far away until the mouse moves) and the drone's escape offset.
+    let pcx = -9999
+    let pcy = -9999
+    let ox = 0
+    let oy = 0
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      pcx = e.clientX
+      pcy = e.clientY
+    }
+    const onLeave = () => {
+      pcx = -9999
+      pcy = -9999
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.documentElement.addEventListener('mouseleave', onLeave)
 
     const tick = () => {
       if (!mq.matches) {
@@ -197,18 +215,43 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       const wLoop = sw * (0.8 + 0.3 * clamp01(my / vh))
       const w = lerp(wLoop, END_W, e)
 
-      setX(x)
-      setY(y)
+      // Keep away from the cursor: inside a ring around it the drone is pushed to the ring's edge
+      // (smoothly), never off the screen, and the push fades out as the cursor goes.
+      const op = Math.max(lift, clamp01(raw / 30))
+      const dx = x - pcx
+      const dy = y - pcy
+      const dist2 = Math.hypot(dx, dy)
+      const ring = w * 0.75 + 90
+      const push = dist2 < ring && op > 0.5 ? ring - dist2 : 0
+      // On the rail, against the left edge, it dodges up or down rather than sideways.
+      const ddx = dx * (1 - 0.85 * e)
+      let ddy = dy
+      if (e > 0.5 && Math.abs(ddy) < 14) ddy = ddy < 0 || (ddy === 0 && y > vh / 2) ? -14 : 14
+      const dd = Math.hypot(ddx, ddy) || 1
+      const pox = ox
+      ox += ((ddx / dd) * push - ox) * 0.13
+      oy += ((ddy / dd) * push - oy) * 0.13
+      const vw = window.innerWidth
+      const halfW = w / 2 + 6
+      const halfH = (w * ASPECT) / 2 + 6
+      const fx = ox < 0 ? Math.max(x + ox, Math.min(x, halfW)) : Math.min(x + ox, Math.max(x, vw - halfW))
+      const fy = oy < 0 ? Math.max(y + oy, Math.min(y, halfH)) : Math.min(y + oy, Math.max(y, vh - halfH))
+      const escape = ox - pox
+
+      setX(fx)
+      setY(fy)
       setSX(w / sw)
       setSY(w / sw)
       // It takes over from the photo's drone as it lifts off.
-      const op = Math.max(lift, clamp01(raw / 30))
       setOp(op)
       setDroneAway(clamp01((op - 0.3) / 0.4))
       // Banks into its turns on the loop; leans into the flight on the way to the rail.
       const v = ss - prevSs
       const target =
-        -12 * Math.sin(Math.PI * t) + Math.max(-10, Math.min(10, v * 0.35)) * e + Math.max(-9, Math.min(9, vx * 4)) * (1 - e)
+        -12 * Math.sin(Math.PI * t) +
+        Math.max(-10, Math.min(10, v * 0.35)) * e +
+        Math.max(-9, Math.min(9, vx * 4)) * (1 - e) +
+        Math.max(-16, Math.min(16, escape * 1.6)) // leans into the escape
       rot += (target - rot) * 0.12
       setLean(rot)
       // The trail grows once it is on the rail.
@@ -219,6 +262,8 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     return () => {
       gsap.ticker.remove(tick)
       window.removeEventListener('resize', measure)
+      window.removeEventListener('pointermove', onMove)
+      document.documentElement.removeEventListener('mouseleave', onLeave)
       setDroneAway(0)
     }
   }, [motion, sections])
