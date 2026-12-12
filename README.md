@@ -104,6 +104,24 @@ blueprint image in place of the 3D model.
 
 The models are drawings, not scans: the page labels them that way.
 
+## Quality checks
+
+Lighthouse 13.8 on the live site, 2026-12-12 (performance / accessibility /
+best practices / SEO):
+
+| Run | Scores | LCP | TBT |
+|---|---|---|---|
+| Desktop, motion on (WebGL hero) | 100 / 100 / 100 / 100 | 0.4 s | 10 ms |
+| Desktop, reduced motion | 100 / 100 / 100 / 100 | 0.3 s | 80 ms |
+| Mobile, motion on | 97 / 100 / 100 / 100 | 1.5 s | 190 ms |
+| Mobile, reduced motion | 98 / 100 / 100 / 100 | 1.5 s | 150 ms |
+
+Initial JS is 135 KB gzipped. three.js and R3F (about 245 KB gzipped) load
+only for the WebGL hero and the 3D model. Headless Chrome reports reduced
+motion by default, so to test the WebGL path, emulate
+`prefers-reduced-motion: no-preference` (for example, Lighthouse driven
+through puppeteer).
+
 ## Deploy (GitHub Pages)
 
 One-time setup, in this order:
