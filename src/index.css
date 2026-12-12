@@ -18,6 +18,7 @@
   --color-asphalt-300: #bab0a4;
   --color-signal: #8f223a;
   --color-signal-lift: #d0485a; /* for marks on dark backgrounds only, never text */
+  --color-signal-soft: #e8a0ab; /* red text on dark backgrounds (7.4:1 on ink) */
 
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;

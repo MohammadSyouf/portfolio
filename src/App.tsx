@@ -1,11 +1,27 @@
 import { useEffect } from 'react'
-import Sections from './components/Sections'
+import About from './components/About'
+import Contact from './components/Contact'
+import Skills from './components/Skills'
+import Timeline from './components/Timeline'
 import WaypointRail from './components/WaypointRail'
 import Hero from './hero/Hero'
-import { startScroll } from './lib/scroll'
+import { startScroll, ScrollTrigger } from './lib/scroll'
+import LlmFeature from './projects/LlmFeature'
+import ProjectList from './projects/ProjectList'
+import ResilientNavFeature from './projects/ResilientNavFeature'
 
 export default function App() {
-  useEffect(() => startScroll(), [])
+  useEffect(() => {
+    const stop = startScroll()
+    // Pinned sections measure layout: refresh once fonts and images settle.
+    const refresh = () => ScrollTrigger.refresh()
+    document.fonts?.ready.then(refresh)
+    window.addEventListener('load', refresh)
+    return () => {
+      window.removeEventListener('load', refresh)
+      stop()
+    }
+  }, [])
 
   return (
     <>
@@ -15,7 +31,13 @@ export default function App() {
       <WaypointRail />
       <main id="main">
         <Hero />
-        <Sections />
+        <About />
+        <Skills />
+        <Timeline />
+        <LlmFeature />
+        <ResilientNavFeature />
+        <ProjectList />
+        <Contact />
       </main>
     </>
   )

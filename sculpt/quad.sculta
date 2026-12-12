@@ -1,0 +1,60 @@
+# The LLM-project quadcopter, modelled on the frame in the hero photo:
+# an F450-class quad with two red front arms and two white rear arms, red
+# two-blade props, four tall curved white landing legs, a GPS mast, the PX4
+# flight controller on the top plate and the Jetson Nano box hanging below.
+# Dimensions are approximate (F450-class: ~450 mm motor to motor).
+# Every named part is a separate node in the .glb, which the exploded view uses.
+# Axes: Z up, +X forward.
+
+units("mm")
+
+arm_r = 150          # arm centre distance from the hub
+motor_r = 225        # motor distance from the hub (450 mm diagonal)
+arm_top = 20
+
+def ax(a, r) = r * cos(a * pi / 180)
+def ay(a, r) = r * sin(a * pi / 180)
+def arm(a) = box(170, 28, arm_top, z0=0) | rot(0, 0, a) | move(ax(a, arm_r), ay(a, arm_r), 0)
+def motor(a) = cyl(14, 26, segs=32, at=(ax(a, motor_r), ay(a, motor_r), 0), z0=arm_top)
+def blade(a, spin) = extrude2d([(-127, 0), (-95, -9), (-30, -11), (0, -7), (30, -11), (95, -9), (127, 0), (95, 9), (30, 11), (0, 7), (-30, 11), (-95, 9)], 48, 50.5)
+  | add(cyl(8, 8, segs=24, z0=45))
+  | rot(0, 0, spin)
+  | move(ax(a, motor_r), ay(a, motor_r), 0)
+def leg(sx, sy) = tube([(48 * sx, 48 * sy, -1), (62 * sx, 62 * sy, -45), (82 * sx, 82 * sy, -110), (92 * sx, 92 * sy, -168)], r=6)
+
+# Frame
+plate_bottom = cyl(74, 2, segs=8, z0=-2) | rot(0, 0, 22.5)
+  | mat("pcb_white", color=(0.90, 0.90, 0.88), roughness=0.6)
+plate_top = cyl(60, 2, segs=8, z0=arm_top) | rot(0, 0, 22.5)
+  | mat("pcb_white", color=(0.90, 0.90, 0.88), roughness=0.6)
+
+arm_front_left = arm(45) | mat("arm_red", color=(0.70, 0.10, 0.17), roughness=0.45)
+arm_front_right = arm(-45) | mat("arm_red", color=(0.70, 0.10, 0.17), roughness=0.45)
+arm_rear_left = arm(135) | mat("arm_white", color=(0.92, 0.92, 0.90), roughness=0.5)
+arm_rear_right = arm(-135) | mat("arm_white", color=(0.92, 0.92, 0.90), roughness=0.5)
+
+# Propulsion
+motor_front_left = motor(45) | mat("motor", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.35)
+motor_front_right = motor(-45) | mat("motor", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.35)
+motor_rear_left = motor(135) | mat("motor", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.35)
+motor_rear_right = motor(-135) | mat("motor", color=(0.12, 0.12, 0.13), metallic=0.8, roughness=0.35)
+prop_front_left = blade(45, 20) | mat("prop_red", color=(0.78, 0.12, 0.18), roughness=0.4)
+prop_front_right = blade(-45, -35) | mat("prop_red", color=(0.78, 0.12, 0.18), roughness=0.4)
+prop_rear_left = blade(135, 70) | mat("prop_red", color=(0.78, 0.12, 0.18), roughness=0.4)
+prop_rear_right = blade(-135, 5) | mat("prop_red", color=(0.78, 0.12, 0.18), roughness=0.4)
+
+# Landing gear
+gear_front_left = leg(1, 1) | mat("gear_white", color=(0.94, 0.94, 0.92), roughness=0.55)
+gear_front_right = leg(1, -1) | mat("gear_white", color=(0.94, 0.94, 0.92), roughness=0.55)
+gear_rear_left = leg(-1, 1) | mat("gear_white", color=(0.94, 0.94, 0.92), roughness=0.55)
+gear_rear_right = leg(-1, -1) | mat("gear_white", color=(0.94, 0.94, 0.92), roughness=0.55)
+
+# Avionics
+flight_controller = box(42, 42, 12, z0=arm_top + 2) | bevel(vertical, 3, segs=2)
+  | mat("fc", color=(0.16, 0.17, 0.19), roughness=0.5)
+gps_mast = tube([(-28, 0, arm_top + 2), (-28, 0, 150)], r=3.5)
+  | mat("mast", color=(0.10, 0.10, 0.11), roughness=0.4)
+gps_puck = cyl(22, 9, segs=40, at=(-28, 0, 0), z0=148) | bevel(top_rim, 3, segs=2)
+  | mat("gps", color=(0.10, 0.10, 0.11), roughness=0.35)
+jetson_nano = box(100, 82, 42, z0=-52) | bevel(vertical, 4, segs=2)
+  | mat("jetson_box", color=(0.93, 0.93, 0.91), roughness=0.6)

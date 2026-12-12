@@ -168,6 +168,45 @@ export const skills: Record<string, readonly string[]> = {
   ],
 }
 
+// Where the CV shows each skill in use. An edge exists only where the CV text
+// links the skill to that role or project; skills without one are listed with
+// no edge.
+export const evidence: readonly { id: string; label: string; skills: readonly string[] }[] = [
+  {
+    id: 'marsnav',
+    label: 'MARSNAV',
+    skills: ['GNSS/INS', 'KF / EKF / ESKF / MSCKF', 'State estimation', 'Embedded C/C++', 'Bare-metal & RTOS', 'PIC', 'UART, SPI, I2C, CAN, USB', 'Sensor integration'],
+  },
+  {
+    id: 'vps',
+    label: 'Visual Positioning System',
+    skills: ['Visual positioning / GPS-denied navigation', 'Computer vision', 'NVIDIA Jetson'],
+  },
+  { id: 'ahrs', label: '7-state AHRS', skills: ['AHRS', 'KF / EKF / ESKF / MSCKF', 'State estimation'] },
+  { id: 'llm', label: 'LLM-Guided UAV', skills: ['UAV development (PX4)', 'NVIDIA Jetson', 'UART, SPI, I2C, CAN, USB'] },
+  {
+    id: 'resilientnav',
+    label: 'ResilientNav',
+    skills: ['GNSS/INS', 'AHRS', 'KF / EKF / ESKF / MSCKF', 'Visual positioning / GPS-denied navigation', 'Computer vision', 'Modeling & simulation'],
+  },
+  { id: 'sumo', label: 'SUMO robot', skills: ['Computer vision', 'NVIDIA Jetson'] },
+  { id: 'odc', label: 'Orange Digital Center', skills: ['Sensor integration'] },
+]
+
+// Exploded-view labels for the quadcopter model (public/models/quad.glb).
+// `prefix` matches node names from sculpt/quad.sculta; `dir` is the explode
+// direction in model space (x forward, y up, z right).
+export const quadParts: readonly { prefix: string; label: string; dir: [number, number, number] }[] = [
+  { prefix: 'prop_', label: 'Propellers', dir: [0, 1.6, 0] },
+  { prefix: 'motor_', label: 'Motors', dir: [0, 0.9, 0] },
+  { prefix: 'arm_', label: 'Frame arms · red front, white rear', dir: [0, 0, 0] },
+  { prefix: 'gps_', label: 'GPS module on its mast', dir: [0, 1.4, 0] },
+  { prefix: 'flight_controller', label: 'PX4 flight controller', dir: [0, 0.9, 0] },
+  { prefix: 'plate_', label: 'Centre plates', dir: [0, 0, 0] },
+  { prefix: 'jetson_nano', label: 'NVIDIA Jetson Nano · UART link to PX4', dir: [0, -1.4, 0] },
+  { prefix: 'gear_', label: 'Landing gear', dir: [0, -1.1, 0] },
+]
+
 export type DemoLine = { command: string; action: string }
 
 export type Project = {

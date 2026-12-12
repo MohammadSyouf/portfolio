@@ -36,11 +36,15 @@ placeholder.
 src/
   content.ts            all site copy
   hero/                 hero: layout, WebGL scene, CSS fallback, flight path
-  components/           waypoint rail and sections
+  components/           waypoint rail and sections (about, skills, timeline, contact)
+  projects/             project features: the 3D quadcopter, typed demo, list
   lib/scroll.ts         the one scroll system (Lenis driven by GSAP's ticker)
   lib/env.ts            WebGL, mobile and reduced-motion checks
   generated/            written by tools/make_layers.py
 public/hero/            layer images from the asset pipeline
+public/models/          .glb models from sculpt/ (meshopt-compressed)
+public/blueprints/      .svg drawings from sculpt/
+sculpt/                 Sculta-Pipe scripts and their build script
 tools/                  offline asset pipeline (Python); see tools/README.md
 .github/workflows/      build and deploy to GitHub Pages
 ```
@@ -66,6 +70,35 @@ The hero layers (depth map, masks, inpainted plate, cut-outs) come from
 big-LaMa. Setup, exact commands and model licences are in
 [`tools/README.md`](tools/README.md). Its outputs are committed, so building
 the site never needs Python.
+
+### Models and blueprints (Sculta)
+
+`sculpt/*.sculta` are Sculta-Pipe scripts:
+
+- `quad.sculta`: the quadcopter from the photo. It is an approximate
+  F450-class model with named parts (arms, motors, propellers, plates, Jetson
+  Nano, GPS mast, landing gear), which the exploded view moves one by one.
+- `imu.sculta` and `stack.sculta`: abstract section forms, labelled as
+  such on the page.
+
+Regenerate every model and drawing with:
+
+```sh
+npm run assets:sculpt
+```
+
+`sculpt/build.mjs` runs `sculta eval --strict --scene` for each script. It
+writes a multi-part `.glb` and a three-view `.svg`, restyles the drawing to the
+site palette, and compresses the `.glb` with gltf-transform (meshopt). The page
+loads the models with Drei's `useGLTF`. All motion and materials are done in
+R3F.
+
+Sculta (`sculta-3d`, GPL-3.0) is a dev dependency and runs only at build
+time. None of its code ships in the site. The outputs are committed. If a
+model or drawing is missing, its section falls back to text, or to the
+blueprint image in place of the 3D model.
+
+The models are drawings, not scans: the page labels them that way.
 
 ## Deploy (GitHub Pages)
 

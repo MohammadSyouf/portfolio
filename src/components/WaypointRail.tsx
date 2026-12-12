@@ -22,6 +22,8 @@ export default function WaypointRail() {
     <nav aria-label="Sections" className="fixed top-1/2 left-6 z-40 hidden -translate-y-1/2 lg:block">
       <ol className="relative flex flex-col gap-5 before:absolute before:top-1 before:bottom-1 before:left-[5px] before:w-px before:bg-storm-400">
         {waypoints.map((w, i) => {
+          // The contact section is dark: lighten the numbers there.
+          const dark = current === 'contact'
           const on = w.id === current
           return (
             <li key={w.id}>
@@ -32,7 +34,7 @@ export default function WaypointRail() {
                   e.preventDefault()
                   scrollToId(w.id)
                 }}
-                className="group readout relative flex items-center gap-3 text-heather-800"
+                className={`group readout relative flex items-center gap-3 ${dark ? 'text-storm-400' : 'text-heather-800'}`}
               >
                 <span
                   aria-hidden="true"
@@ -40,7 +42,7 @@ export default function WaypointRail() {
                     on ? 'border-signal bg-signal' : 'border-storm-400 bg-cloud-50 group-hover:border-ink'
                   }`}
                 />
-                <span className={on ? 'text-ink' : ''}>{String(i).padStart(2, '0')}</span>
+                <span className={on ? (dark ? 'text-cloud-50' : 'text-ink') : ''}>{String(i).padStart(2, '0')}</span>
                 <span
                   // Labels appear on hover or focus only, so they never sit on top of page text.
                   className="rounded-sm bg-cloud-50 px-1.5 py-0.5 text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
