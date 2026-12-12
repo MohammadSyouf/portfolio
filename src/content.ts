@@ -228,7 +228,7 @@ export type Project = {
   summary: string
   tagline?: string
   problem?: string
-  parts?: readonly { name: string; text: string; tags?: readonly string[] }[]
+  parts?: readonly { name: string; text: string; tags?: readonly string[]; status?: string }[]
   runsOn?: readonly string[]
   testing?: string
   evidence?: readonly { value: string; label: string }[]
@@ -255,6 +255,7 @@ export const projects: readonly Project[] = [
     parts: [
       {
         name: 'ResilientNav-SDK',
+        status: 'Coming soon',
         text: 'The estimators and the runtime, in one C++17 core with no heap allocation and a C API.',
         tags: [
           'GNSS/INS error-state filter',
@@ -267,10 +268,22 @@ export const projects: readonly Project[] = [
       },
       {
         name: 'ResilientNav-SIM',
-        text: 'A simulator to fly it all before hardware exists: mission planning, an integrated open-source autopilot, multiple aircraft, sensor models and environments, configurable camera and sensor mounting, and GNSS fault scenarios including signal loss and spoofing.',
+        status: 'Shown in the video',
+        text: 'A simulator to fly it all before hardware exists: mission planning, an integrated open-source autopilot, multiple aircraft, sensor models and environments, configurable camera and sensor mounting, a sensor and calibration laboratory, and GNSS fault scenarios including signal loss and spoofing.',
+        tags: [
+          'Mission planner',
+          'Fixed-wing and multirotor',
+          'Real terrain (swisstopo)',
+          'Generated cities, warehouses, offices',
+          'Night, fog and rain',
+          'Lidar and up to six cameras',
+          'Sensor and calibration lab',
+          'GNSS loss and spoofing',
+        ],
       },
       {
         name: 'ResilientNav-CFG',
+        status: 'Coming soon',
         text: 'A desktop configurator. It validates every setting, designs navigation strategies as state machines (which sensors to rely on, what counts as a failure, how to recover) and compiles them into the bundle the SDK runs. The SDK executes; the configurator never runs a competing runtime.',
       },
     ],

@@ -176,3 +176,30 @@ The script does the following:
 `npm run assets:sculpt` writes only the quad's blueprint, and leaves this model
 alone. The page calls the model what it is: a CAD frame with modelled
 avionics, not a scan.
+
+## B2. ResilientNav-SIM video (`public/video/`)
+
+The ResilientNav section plays a tour recorded from the simulator itself (real-time capture, not
+a render of a mock-up). Two steps, both on this PC (the sim at `E:/ResilientNav-Sim`, Unreal 5.8):
+
+1. **Record each shot** with `tools/sim_video/record_shot.ps1` (PowerShell). It starts the sim on a
+   scenario at 1920x1080, waits for the scenario to start, records the window with ffmpeg
+   (desktop duplication + NVENC, 60 fps) and sends keys or mouse clicks on a schedule
+   (`-Keys "12:C","20:CLICK:150:358"`). Raw shots go to `tools/.cache/simshots/` (git-ignored).
+   - It forces `Scenery=Swisstopo`. The project default is Google 3D Tiles, whose frames the sim's
+     licence notes allow only for local testing. A frame from Google tiles shows a "Google Maps"
+     attribution bar at the bottom; if you see it, the shot must be redone.
+   - The calibration lab needs the setup path: `-SetupScreen -Extra "-OpenLab"`.
+   - The shots used: `b_thun` (lszw_32_circuit), `c_denied` (lszw_circuit_gnss_denied, F4 plots),
+     `d_night` (c182_town_night_traffic_rain), `e_lidar` (quad_warehouse_lidar,
+     `LidarViewAtStart=1`), `f_cams` (lszw_32_circuit_3cam, F3), `g_planner` (quad_town, F2),
+     `h_setup` (quad_town, `-SetupScreen`), `i_lab` (quad_town, `-SetupScreen -Extra "-OpenLab"`).
+2. **Cut the video**: `tools/.venv/Scripts/python -I tools/sim_video/make_video.py`. It trims each
+   shot, adds a caption, opens with the ResilientNav logo intro
+   (`tools/sim_video/logo_intro_dark_1080p.mp4`, rendered by the film project's
+   `scripts/render_logo_intro.py`), closes with a "coming soon" card for the SDK and the
+   configurator, and writes `public/video/sim-tour.mp4` (muted, 1280x720, 30 fps, about 12 MB) and
+   a poster. The shot list and captions are the `SEGMENTS` table at the top of the script.
+
+The page loads the file only when the section is near, plays it only while it is on screen, offers a
+pause button, and shows just the poster under `prefers-reduced-motion` until the visitor presses play.

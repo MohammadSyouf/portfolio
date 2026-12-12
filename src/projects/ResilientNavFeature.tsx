@@ -1,5 +1,5 @@
-// WP-04 · 01: ResilientNav, the first project, full screen. A diagram of how the three products fit
-// together is revealed by a scan pass beside the text; the text says what the
+// WP-04 · 01: ResilientNav, the first project, full screen. A tour video captured from the simulator
+// is revealed by a scan pass beside the text; the text says what the
 // project is, what problem it solves, what its parts do, where it runs and what
 // has been shown (labelled as simulation and emulation).
 import { useLayoutEffect, useRef } from 'react'
@@ -7,7 +7,7 @@ import { projects } from '../content'
 import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
-import RnDiagram from './RnDiagram'
+import SimVideo from './SimVideo'
 
 const project = projects.find((p) => p.id === 'resilientnav')!
 
@@ -51,9 +51,14 @@ export default function ResilientNavFeature() {
         {/* The drawing stays in view while the text scrolls past it. */}
         <div className="relative lg:sticky lg:top-24">
           <div ref={sheet} className="relative">
-            <RnDiagram />
+            <SimVideo />
           </div>
-          <p className="readout mt-2 text-heather-800">Diagram · how the three products fit together</p>
+          <p className="readout mt-2 text-heather-800">
+            Video · ResilientNav-SIM, captured from the simulator. The SDK and the configurator are coming soon.
+          </p>
+          <p className="mt-1 text-[0.85rem] leading-snug text-heather-800">
+            Scenery © swisstopo (swissALTI3D, swissIMAGE). Some aircraft and vehicle models are third-party community assets used under their own licences.
+          </p>
         </div>
 
         <div>
@@ -89,7 +94,12 @@ export default function ResilientNavFeature() {
               <li key={x.name} data-part className="grid grid-cols-[2.5rem_1fr] gap-3">
                 <span className="readout pt-1 text-signal">{String(i + 1).padStart(2, '0')}</span>
                 <div>
-                  <h4 className="readout text-ink">{x.name}</h4>
+                  <h4 className="readout flex flex-wrap items-baseline gap-x-3 text-ink">
+                    {x.name}
+                    {x.status && (
+                      <span className="rounded-sm border border-signal px-2 py-0.5 text-signal">{x.status}</span>
+                    )}
+                  </h4>
                   <p className="mt-1 text-[1.05rem] leading-snug">{x.text}</p>
                   {x.tags && (
                     <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${x.name} contents`}>
@@ -127,7 +137,7 @@ export default function ResilientNavFeature() {
 
           {project.evidence && (
             <div data-part className="mt-8">
-              <p className="readout text-heather-800">What it has shown</p>
+              <p className="readout text-heather-800">What the SDK has shown so far</p>
               <dl className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
                 {project.evidence.map((e) => (
                   <div key={e.value} className="border-t border-storm-400 pt-2">
