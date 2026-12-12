@@ -82,6 +82,7 @@ export const experience: readonly Role[] = [
       {
         name: null,
         points: [
+          'Winner, Orange Summer Challenge 2023 (AIoT), with team BaGuard.',
           'Built embedded sensor data pipelines and AI/edge-processing algorithms for IoT devices on constrained hardware.',
           'Worked in agile team sprints.',
         ],
