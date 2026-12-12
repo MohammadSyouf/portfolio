@@ -210,3 +210,19 @@ The page loads the file only when the section is near, plays it only while it is
 pause button, and shows just the poster under `prefers-reduced-motion` until the visitor presses play.
 Below the desktop breakpoint the caption band is cropped away and the same captions are shown as text
 from `sim-tour-cues.json`, where they can be read on a phone.
+
+## B3. Flight replay (`public/replay/`)
+
+The 3D replay in the ResilientNav section (`src/projects/FlightReplay.tsx`, `ReplayScene.tsx`) draws one
+simulated flight: the true path from `truth.csv`, the SDK's solution from `sdk/nav_output.csv`, the
+GNSS-denied window from the fixless samples in `gnss.csv`, over swissALTI3D terrain.
+
+```
+tools/.venv/Scripts/python tools/make_replay.py E:/ResilientNav-Sim/runs/closed E:/ResilientNav-Sim/data/swisstopo/ch.swisstopo.swissalti3d/2m
+```
+
+Needs `tifffile`, `imagecodecs` and `pyproj` in the venv. Writes `flight.json` (about 110 KB) and `terrain.png`
+(40 m cells, heights split over the R and G channels). The run used is "lszw circuit gnss denied" from 15 Nov 2026;
+its SDK solution is from the SDK build of that day, and the page says so. The error shown is horizontal, against
+truth. It is not the filter's own covariance (the log has none). The scene is desktop only: phones and no-WebGL
+visitors get nothing in its place, and the page works without the two files.

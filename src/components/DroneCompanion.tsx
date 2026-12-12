@@ -77,6 +77,9 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     let sx = 0
     let sy = 0
     let sw = 200
+    // The photo panel in page coordinates (phones): the person stands in its lower right, and the
+    // drone is kept off him wherever the page is scrolled to.
+    const panelBox = { l: 0, t: 0, w: 0, h: 0 }
     let y0 = 0
     let y1 = 0
     let loop = sampleLoop([
@@ -96,6 +99,10 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
         const [bx0, by0, bx1, by1] = mini.bbox
         const L = r.left + window.scrollX
         const T = r.top + window.scrollY
+        panelBox.l = L
+        panelBox.t = T
+        panelBox.w = r.width
+        panelBox.h = r.height
         sx = L + ((bx0 + bx1) / 2) * r.width
         sy = T + ((by0 + by1) / 2) * r.height
         sw = (bx1 - bx0) * r.width
@@ -188,6 +195,8 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     let pcy = -9999
     let ox = 0
     let oy = 0
+    let kx = 0 // the push that keeps the drone off the person (phones), eased
+    let ky = 0
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       pcx = e.clientX
@@ -238,10 +247,12 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       // The first screen of scrolling: leave the loop, fly to the rail.
       const t = clamp01(ss / (vh * 0.9))
       const e = ease(t)
+      // On phones the loop is drawn on the photo, so it scrolls with it.
+      const myS = mq.matches ? my : my - raw
       const x = lerp(mx, droneX, e)
-      const y = lerp(my, railY, e) - 80 * Math.sin(Math.PI * t) // a lift on the way
+      const y = lerp(myS, railY, e) - 80 * Math.sin(Math.PI * t) // a lift on the way
       // A touch larger when low in the frame (nearer the camera).
-      const wLoop = sw * (0.8 + 0.3 * clamp01(my / vh))
+      const wLoop = sw * (0.8 + 0.3 * clamp01(myS / vh))
       const w = lerp(wLoop, endW, e)
 
       // Keep away from the cursor: inside a ring around it the drone is pushed to the ring's edge
@@ -267,8 +278,31 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       const fy = oy < 0 ? Math.max(y + oy, Math.min(y, halfH)) : Math.min(y + oy, Math.max(y, vh - halfH))
       const escape = ox - pox
 
-      setX(fx)
-      setY(fy)
+      // Phones: never over the person. His box is the photo's lower right (face included); if the
+      // drone would overlap it, it eases out to the left (over the road) or up (over the sky).
+      let tkx = 0
+      let tky = 0
+      if (!mq.matches && panelBox.w > 0) {
+        const top = panelBox.t - raw
+        const rl = panelBox.l + panelBox.w * 0.5
+        const rt = top + panelBox.h * 0.2
+        const rb = top + panelBox.h * 1.02
+        const hw = w / 2 + 16
+        const hh = (w * ASPECT) / 2 + 16
+        const overX = fx + hw - rl // > 0: right side of the drone is past the box's left edge
+        const overY = fy + hh - rt // > 0: bottom of the drone is below the box's top edge
+        if (overX > 0 && overY > 0 && fy - hh < rb) {
+          if (overX < overY) tkx = -overX
+          else tky = -overY
+        }
+      }
+      kx += (tkx - kx) * 0.3
+      ky += (tky - ky) * 0.3
+      const gx = fx + kx
+      const gy = fy + ky
+
+      setX(gx)
+      setY(gy)
       setSX(w / sw)
       setSY(w / sw)
       // It takes over from the photo's drone as it lifts off.
