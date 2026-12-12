@@ -9,6 +9,7 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { droneAway } from '../lib/droneAway'
 import { heroUrls, layers } from './layers'
 
 export type HeroSceneProps = {
@@ -40,7 +41,7 @@ const quadFrag = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D uPlate, uSkyPlate, uSky, uDepth, uPerson, uDrone;
   uniform vec2 uPointer;
-  uniform float uTime, uReveal, uPersonDepth, uDroneDepth;
+  uniform float uTime, uReveal, uPersonDepth, uDroneDepth, uDroneOn;
 
   vec2 shift(float d) { return uPointer * (d - ${FOCUS.toFixed(3)}) * ${PARALLAX.toFixed(4)}; }
 
@@ -63,7 +64,7 @@ const quadFrag = /* glsl */ `
     // Drone: rigid layer with a gentle hover bob.
     float bob = 0.0035 * sin(uTime * 1.7) + 0.0012 * sin(uTime * 4.3);
     vec4 dr = texture2D(uDrone, base - shift(uDroneDepth) - vec2(0.0, bob));
-    col = mix(col, dr.rgb, dr.a);
+    col = mix(col, dr.rgb, dr.a * uDroneOn);
 
     // Person: rigid layer, one offset for the whole cut-out.
     vec4 pe = texture2D(uPerson, base - shift(uPersonDepth));
@@ -176,6 +177,7 @@ function Layers({ onReady, onProgress, onSettled, onLost }: Omit<HeroSceneProps,
           uReveal: { value: -0.3 },
           uPersonDepth: { value: layers.person.depth },
           uDroneDepth: { value: DRONE_DEPTH },
+          uDroneOn: { value: 1 },
         },
       }),
     [plate, skyPlate, sky, depth, person, drone],
@@ -295,6 +297,7 @@ function Layers({ onReady, onProgress, onSettled, onLost }: Omit<HeroSceneProps,
     const dt = Math.min(delta, 0.05)
     const u = quadMat.uniforms
     u.uTime.value = state.clock.elapsedTime
+    u.uDroneOn.value = 1 - droneAway.v
     const ptr = u.uPointer.value as THREE.Vector2
     ptr.lerp(target.current, Math.min(1, dt * 2.5))
     if (pointsRef.current) pointsRef.current.visible = !done.current

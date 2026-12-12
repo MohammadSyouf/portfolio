@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useState } from 'react'
 import About from './components/About'
 import Contact from './components/Contact'
+import DroneCompanion from './components/DroneCompanion'
 import Skills from './components/Skills'
 import Timeline from './components/Timeline'
 import WaypointRail from './components/WaypointRail'
@@ -58,6 +59,7 @@ export default function App() {
         Skip to content
       </a>
       <WaypointRail sections={sections} />
+      <DroneCompanion sections={sections} />
       <main id="main">
         <Hero />
         {sections && (

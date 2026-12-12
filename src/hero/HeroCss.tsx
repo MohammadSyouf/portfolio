@@ -66,7 +66,10 @@ export default function HeroCss({ visible, ghost = false }: Props) {
           layers above it then take over with parallax. */}
       <img src={heroUrls.photo} srcSet={heroSrcSet('photo')} sizes={heroSizes} alt="" className={img} fetchPriority="high" />
       <img src={heroUrls.plate} srcSet={heroSrcSet('plate')} sizes={heroSizes} alt="" className={img} style={layer(0.2)} decoding="async" />
-      <div className={`${img} motion-safe:animate-[hover-bob_3.6s_ease-in-out_infinite]`}>
+      <div
+        className={`${img} motion-safe:animate-[hover-bob_3.6s_ease-in-out_infinite]`}
+        style={{ opacity: "calc(1 - var(--drone-away, 0))" }}
+      >
         <img src={heroUrls.drone} srcSet={heroSrcSet('drone')} sizes={heroSizes} alt="" fetchPriority="high" className={img} style={layer(Math.max(layers.drone.depth, 0.32))} decoding="async" />
       </div>
       <img src={heroUrls.person} srcSet={heroSrcSet('person')} sizes={heroSizes} alt="" className={img} style={layer(layers.person.depth)} decoding="async" />

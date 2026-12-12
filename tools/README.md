@@ -125,7 +125,7 @@ tools/.venv/Scripts/python tools/make_responsive.py
 
 It writes 640 px-wide copies of the four colour layers (`*-640.webp`). The CSS
 hero and the preload in `index.html` offer them through `srcset`, so phones and
-1x desktops download about a third of the bytes.
+1x desktops download about a third of the bytes. It also crops the drone to `public/hero/drone-mini.webp` and writes its box in the frame to `src/generated/drone-mini.json`: `DroneCompanion.tsx` starts that copy exactly on the photo's drone and flies it down the page.
 
 ## B1. Quadcopter model
 
