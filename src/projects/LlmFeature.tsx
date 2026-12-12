@@ -66,6 +66,7 @@ export default function LlmFeature() {
   const section = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const flat = useRef<HTMLDivElement>(null)
+  const gl = useRef<HTMLDivElement>(null)
   const progress = useRef(0)
   const [ready, setReady] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
@@ -87,8 +88,12 @@ export default function LlmFeature() {
           invalidateOnRefresh: true,
           onUpdate: (st) => {
             progress.current = st.progress
-            // The photo's drone hands over to the model early in the sequence.
-            if (flat.current) flat.current.style.opacity = String(1 - Math.min(1, Math.max(0, (st.progress - 0.04) / 0.1)))
+            // The photo's drone hands over to the model early in the sequence: it
+            // fades out first, then the model fades in, so the two never show
+            // together (they are not aligned pixel for pixel).
+            const ramp = (a: number, b: number) => Math.min(1, Math.max(0, (st.progress - a) / (b - a)))
+            if (flat.current) flat.current.style.opacity = String(1 - ramp(0.02, 0.08))
+            if (gl.current) gl.current.style.opacity = String(ramp(0.07, 0.13))
           },
         },
       })
@@ -132,11 +137,20 @@ export default function LlmFeature() {
           {use3d ? (
             <>
               {near && (
+                <div
+                  ref={(el) => {
+                    gl.current = el
+                    // Mounted late (a reload mid-sequence): start at the right opacity.
+                    if (el) el.style.opacity = String(Math.min(1, Math.max(0, (progress.current - 0.07) / 0.06)))
+                  }}
+                  className="absolute inset-0"
+                >
                 <Fallback fallback={<Blueprint />}>
                   <Suspense fallback={null}>
                     <QuadScene active={visible} progress={progress} labels={labels} leaders={leaders} onReady={onReady} />
                   </Suspense>
                 </Fallback>
+                </div>
               )}
               <div ref={flat} className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
                 <PhotoDrone className="w-[62%]" />
