@@ -9,7 +9,7 @@ the preload in index.html). Rerun after make_layers.py:
 """
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERO = Path(__file__).resolve().parent.parent / 'public/hero'
 WIDTH = 640
@@ -34,6 +34,33 @@ drone = Image.open(HERO / 'drone.webp')
 box = drone.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()
 crop = drone.crop(box)
 icon = crop.resize((480, round(crop.height * 480 / crop.width)), Image.LANCZOS)
+
+# The propellers are redrawn as spinning blades in DroneCompanion.tsx, so the
+# photo's own (motion-blurred, static) blades are removed from this copy: red
+# pixels inside each blade's band, leaving the hub and the spinner in place.
+import numpy as np
+
+a = np.array(icon).astype(int)
+r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+red = (r > 100) & (r - g > 40) & (r - b > 30) & (al > 20)
+band = np.zeros(red.shape, bool)
+# (x0, x1, y0, y1, hub x, half-width of the hub that stays): sprite pixels.
+for x0, x1, y0, y1, hub, keep in ((28, 242, 96, 119, 129, 14), (0, 140, 138, 161, 75, 14), (288, 480, 117, 143, 388, 15)):
+    band[y0:y1, x0:x1] = True
+    band[y0:y1, max(0, hub - keep):hub + keep] = False
+mask = Image.fromarray((red & band).astype('uint8') * 255).filter(ImageFilter.MaxFilter(5))
+a[..., 3] = np.where(np.array(mask) > 0, 0, al)
+# The pale halo of the motion blur is not red: clear whole stretches of each
+# band that hold nothing but blade (the hubs, the mast cable and the frame stay).
+for x0, x1, y0, y1 in ((28, 115, 96, 119), (143, 189, 96, 119), (205, 242, 96, 119),
+                       (0, 62, 138, 161), (290, 373, 117, 141), (403, 480, 117, 143)):
+    a[y0:y1, x0:x1, 3] = 0
+icon = Image.fromarray(a.astype('uint8'), 'RGBA')
+# The blade hid a stretch of the GPS mast: draw it back, a plain dark line.
+from PIL import ImageDraw
+
+ImageDraw.Draw(icon).line([(198, 94), (198, 119)], fill=(34, 34, 38, 255), width=3)
+print('blade pixels removed:', int((np.array(mask) > 0).sum()))
 icon.save(HERO / 'drone-mini.webp', 'WEBP', quality=84, method=6, exact=True)
 W, H = drone.size
 (HERO.parent.parent / 'src/generated/drone-mini.json').write_text(

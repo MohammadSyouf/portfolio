@@ -1,10 +1,11 @@
 // The drone in the photo, alive. Once the hero has resolved it lifts off the
-// photo and flies a short mission around the sky field (waypoints drawn as a
-// dashed red path), hovering at each one. On the first scroll it leaves the
-// mission, flies left across the hero while shrinking and joins the waypoint
-// rail; from there its height is how far down the page you are, with a dashed
-// trail behind it, and it lands at the last waypoint. Desktop only (the rail is
-// hidden below lg) and off with reduced motion, where the photo stays as is.
+// photo with its rotors spinning and cruises a smooth loop over a wide area of
+// the hero: the sky, the road, and the open field beside the text. On the first
+// scroll it leaves the loop, flies left across the hero while shrinking and
+// joins the waypoint rail; from there its height is how far down the page you
+// are, with a dashed trail behind it, and it lands at the last waypoint.
+// Desktop only (the rail is hidden below lg) and off with reduced motion, where
+// the photo stays as is.
 import { useEffect, useRef } from 'react'
 import mini from '../generated/drone-mini.json'
 import { asset } from '../lib/env'
@@ -16,69 +17,102 @@ const END_W = 68 // width on the rail, px
 const RAIL_X = 29 // centre of the rail line, px from the left edge
 const DRONE_X = 33 // centre of the drone beside it
 const LAUNCH_MS = 3800 // the scan has resolved by then
+const CRUISE = 125 // px per second along the loop
 const ASPECT = mini.height / mini.width
 
-// The mission, as fractions of the photo panel: it stays in the sky of the
-// photo, clear of the headline, the text and Mohammad's head. The drone starts
-// and ends at its place in the photo.
-const MISSION: [number, number][] = [
-  [0.1, 0.13],
-  [0.45, 0.1],
-  [0.7, 0.17],
-  [0.3, 0.25],
+// The three rotors visible in the photo, in sprite pixels (480 wide): hub,
+// blade half-length, the blade's tilt in the photo, and its spin period. The
+// photo's own blurred blades are removed from the sprite (tools/make_responsive.py).
+const ROTORS = [
+  { cx: 129, cy: 106, r: 100, tilt: -3.4, period: 0.085, phase: 0 },
+  { cx: 75, cy: 149, r: 64, tilt: -4, period: 0.092, phase: -0.03 },
+  { cx: 388, cy: 131, r: 90, tilt: 2, period: 0.08, phase: -0.055 },
 ]
-const SPEED = 190 // px per second between waypoints
-const DWELL = 1.1 // seconds hovering at each
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-type Seg = { a: [number, number]; b: [number, number]; travel: number; n: number }
+/** A closed Catmull-Rom curve through the points, sampled evenly by length. */
+function sampleLoop(p: [number, number][], per = 90) {
+  const n = p.length
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [p[(i + n - 1) % n], p[i], p[(i + 1) % n], p[(i + 2) % n]]
+    for (let k = 0; k < per; k++) {
+      const t = k / per
+      const f = (a: number, b: number, c: number, d: number) =>
+        0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t)
+      xs.push(f(p0[0], p1[0], p2[0], p3[0]))
+      ys.push(f(p0[1], p1[1], p2[1], p3[1]))
+    }
+  }
+  const cum = [0]
+  for (let i = 1; i <= xs.length; i++) {
+    const j = i % xs.length
+    cum.push(cum[i - 1] + Math.hypot(xs[j] - xs[i - 1], ys[j] - ys[i - 1]))
+  }
+  return { xs, ys, cum, length: cum[cum.length - 1] }
+}
 
 export default function DroneCompanion({ sections }: { sections: boolean }) {
   const { motion } = useCapabilities()
   const drone = useRef<HTMLDivElement>(null)
   const lean = useRef<HTMLDivElement>(null)
   const trail = useRef<HTMLDivElement>(null)
-  const tag = useRef<HTMLSpanElement>(null)
-  const route = useRef<SVGPathElement>(null)
-  const marks = useRef<SVGPathElement>(null)
 
   useEffect(() => {
-    if (!motion || !drone.current || !lean.current || !trail.current || !tag.current) return
-    if (!route.current || !marks.current) return
+    if (!motion || !drone.current || !lean.current || !trail.current) return
     const mq = window.matchMedia('(min-width: 1024px)')
-    // Home (on the photo's drone, viewport px at scroll 0), its size, the rail ends.
+    // Home (on the photo's drone, viewport px at scroll 0), its size, the loop, the rail ends.
     let sx = 0
     let sy = 0
     let sw = 200
     let y0 = 0
     let y1 = 0
-    let segs: Seg[] = []
-    let cycle = 1
+    let loop = sampleLoop([
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ])
     const measure = () => {
       const panel = document.querySelector<HTMLElement>('.hero-panel')
       if (panel) {
         const r = panel.getBoundingClientRect()
         const [bx0, by0, bx1, by1] = mini.bbox
-        sx = r.left + window.scrollX + ((bx0 + bx1) / 2) * r.width
-        sy = r.top + window.scrollY + ((by0 + by1) / 2) * r.height
+        const L = r.left + window.scrollX
+        const T = r.top + window.scrollY
+        sx = L + ((bx0 + bx1) / 2) * r.width
+        sy = T + ((by0 + by1) / 2) * r.height
         sw = (bx1 - bx0) * r.width
-        const pts: [number, number][] = [
-          [sx, sy],
-          ...MISSION.map(([fx, fy]): [number, number] => [r.left + window.scrollX + fx * r.width, r.top + window.scrollY + fy * r.height]),
-        ]
-        segs = pts.map((a, i) => {
-          const b = pts[(i + 1) % pts.length]
-          return { a, b, travel: Math.hypot(b[0] - a[0], b[1] - a[1]) / SPEED, n: (i + 1) % pts.length }
-        })
-        cycle = segs.reduce((t, g) => t + g.travel + DWELL, 0)
-        route.current!.setAttribute('d', `M${pts.map((p) => p.join(' ')).join(' L')} Z`)
-        marks.current!.setAttribute(
-          'd',
-          pts.slice(1).map(([x, y]) => `M${x - 6} ${y} a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0`).join(' '),
-        )
+        // Keep clear of the headline and the buttons: the loop's left side runs
+        // in the gap beside the text, and its low side in the field under it.
+        const h1 = document.querySelector<HTMLElement>('.hero-field h1')?.getBoundingClientRect()
+        const cta = document.querySelector<HTMLElement>('.hero-field a[href="#about"]')?.getBoundingClientRect()
+        const half = sw * 0.45
+        // The words, not the (wider) box of the heading.
+        let textRight = h1 ? h1.right : L - 0.3 * r.width
+        const h1el = document.querySelector('.hero-field h1')
+        if (h1el) {
+          const range = document.createRange()
+          range.selectNodeContents(h1el)
+          textRight = range.getBoundingClientRect().right
+        }
+        const textR = textRight + 30
+        const textB = (cta ? cta.bottom + window.scrollY : T + 0.6 * r.height) + 40
+        const lowY = Math.min(T + r.height - half * 0.9, Math.max(textB + half * 0.6, T + 0.68 * r.height))
+        const gapX = Math.max(textR + half, L - 0.12 * r.width)
+        loop = sampleLoop([
+          [sx, sy], // home, in the photo
+          [L + 0.8 * r.width, T + 0.14 * r.height], // over his head, high
+          [L + 0.5 * r.width, T + 0.085 * r.height + half * 0.4],
+          [L + 0.12 * r.width, T + 0.2 * r.height],
+          [gapX, T + 0.42 * r.height], // the gap beside the text
+          [Math.max(textR * 0.55, half + 20), lowY], // the field under the text
+          [L + 0.14 * r.width, lowY - 10], // the road
+          [L + 0.3 * r.width, T + 0.55 * r.height],
+        ])
       }
       const dots = document.querySelectorAll<HTMLElement>('nav[aria-label="Sections"] li > a > span:first-child')
       if (dots.length >= 2) {
@@ -103,30 +137,20 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     const setLean = gsap.quickSetter(lean.current, 'rotation', 'deg')
     const setTrailH = gsap.quickSetter(trail.current, 'height', 'px')
     const setTrailO = gsap.quickSetter(trail.current, 'opacity')
-    const label = tag.current
-    const setTagX = gsap.quickSetter(label, 'x', 'px')
-    const setTagY = gsap.quickSetter(label, 'y', 'px')
-    const setTagO = gsap.quickSetter(label, 'opacity')
-    const path = route.current
-    const wps = marks.current
 
     const t0 = performance.now()
-    let launched = -1 // seconds since lift-off, once it has lifted off
+    let launched = -1 // seconds timestamp of lift-off
     let ss = window.scrollY // smoothed scroll
     let rot = 0
     let width = sw
-    let px = sx
-    let wp = -1
     let mx = sx
     let my = sy
+    let vx = 0
 
     const tick = () => {
       if (!mq.matches) {
         setOp(0)
         setTrailO(0)
-        setTagO(0)
-        path.style.opacity = '0'
-        wps.style.opacity = '0'
         setDroneAway(0)
         return
       }
@@ -139,7 +163,8 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       const now = performance.now()
       // Lift-off: after the scan has resolved, or at the first scroll.
       if (launched < 0 && (now - t0 > LAUNCH_MS || raw > 4)) launched = now / 1000
-      const lift = launched < 0 ? 0 : clamp01((now / 1000 - launched) / 1.2)
+      const fly = launched < 0 ? 0 : now / 1000 - launched
+      const lift = clamp01(fly / 1.2)
 
       const prevSs = ss
       ss += (raw - ss) * 0.2
@@ -147,44 +172,30 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       const max = Math.max(1, document.documentElement.scrollHeight - vh)
       const railY = lerp(y0, y1, clamp01(ss / max))
 
-      // The mission: fly each leg, then hover at the waypoint.
-      let bank = 0
-      if (launched >= 0) {
-        let tt = (now / 1000 - launched) % cycle
-        for (let i = 0; i < segs.length; i++) {
-          const g = segs[i]
-          if (tt < g.travel) {
-            const u = ease(tt / g.travel)
-            mx = lerp(g.a[0], g.b[0], u)
-            my = lerp(g.a[1], g.b[1], u)
-            bank = Math.max(-10, Math.min(10, (mx - px) * 6))
-            if (wp !== -2 - i) {
-              wp = -2 - i
-              label.textContent = g.n === 0 ? 'MISSION · RETURN' : `MISSION · TO WP ${g.n}`
-            }
-            break
-          }
-          tt -= g.travel
-          if (tt < DWELL) {
-            mx = g.b[0] + 3 * Math.sin(now / 600)
-            my = g.b[1] + 3 * Math.sin(now / 420)
-            if (wp !== i) {
-              wp = i
-              label.textContent = g.n === 0 ? 'MISSION · HOME' : `MISSION · WP ${g.n}`
-            }
-            break
-          }
-          tt -= DWELL
-        }
+      // The loop: speeds up from the hover, then cruises at a steady speed.
+      const dist = fly < 2 ? (CRUISE * fly * fly) / 4 : CRUISE * (fly - 1)
+      const s = dist % loop.length
+      let lo = 0
+      let hi = loop.cum.length - 1
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1
+        if (loop.cum[mid] <= s) lo = mid
+        else hi = mid
       }
-      px = mx
+      const nx = loop.xs[lo % loop.xs.length]
+      const ny = loop.ys[lo % loop.ys.length]
+      vx += ((nx - mx) - vx) * 0.1
+      mx = nx
+      my = ny
 
-      // Phase B, the first screen of scrolling: leave the mission, fly to the rail.
+      // The first screen of scrolling: leave the loop, fly to the rail.
       const t = clamp01(ss / (vh * 0.9))
       const e = ease(t)
       const x = lerp(mx, DRONE_X, e)
       const y = lerp(my, railY, e) - 80 * Math.sin(Math.PI * t) // a lift on the way
-      const w = lerp(sw * 0.9, END_W, e)
+      // A touch larger when low in the frame (nearer the camera).
+      const wLoop = sw * (0.8 + 0.3 * clamp01(my / vh))
+      const w = lerp(wLoop, END_W, e)
 
       setX(x)
       setY(y)
@@ -194,18 +205,12 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       const op = Math.max(lift, clamp01(raw / 30))
       setOp(op)
       setDroneAway(clamp01((op - 0.3) / 0.4))
-      // Leans into the flight: left on the way over, then with the scroll speed.
+      // Banks into its turns on the loop; leans into the flight on the way to the rail.
       const v = ss - prevSs
-      const target = -12 * Math.sin(Math.PI * t) + Math.max(-10, Math.min(10, v * 0.35)) * e + bank * (1 - e)
-      rot += (target - rot) * 0.15
+      const target =
+        -12 * Math.sin(Math.PI * t) + Math.max(-10, Math.min(10, v * 0.35)) * e + Math.max(-9, Math.min(9, vx * 4)) * (1 - e)
+      rot += (target - rot) * 0.12
       setLean(rot)
-      // The mission's path and readout belong to the hero: they fade with the scroll.
-      const hero = lift * (1 - clamp01(raw / 90))
-      path.style.opacity = String(0.85 * hero)
-      wps.style.opacity = String(0.85 * hero)
-      setTagX(x)
-      setTagY(y + w * ASPECT * 0.5 + 8)
-      setTagO(hero)
       // The trail grows once it is on the rail.
       setTrailH(Math.max(0, y - y0) * e)
       setTrailO(op * e)
@@ -221,26 +226,15 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
   if (!motion) return null
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[39] hidden lg:block">
-      {/* The mission's route and waypoints, drawn over the hero. */}
-      <svg className="absolute inset-0 h-full w-full overflow-visible">
-        <path ref={route} fill="none" stroke="var(--color-signal)" strokeWidth="1.3" strokeDasharray="6 6" opacity="0" />
-        <path ref={marks} fill="none" stroke="var(--color-signal)" strokeWidth="1.3" opacity="0" />
-      </svg>
       {/* Where it has been on the way down: a dashed red line from the first waypoint. */}
       <div
         ref={trail}
         className="absolute w-0 border-l border-dashed border-signal-lift opacity-0"
         style={{ left: RAIL_X, top: 0, height: 0 }}
       />
-      <span
-        ref={tag}
-        className="readout absolute top-0 left-0 -translate-x-1/2 text-[0.62rem] whitespace-nowrap text-heather-800 opacity-0"
-      >
-        MISSION
-      </span>
       <div ref={drone} className="absolute top-0 left-0 opacity-0" style={{ aspectRatio: `1 / ${ASPECT}` }}>
         <div style={{ animation: 'rn-bob 3.2s ease-in-out infinite' }}>
-          <div ref={lean}>
+          <div ref={lean} className="relative">
             <img
               src={asset('hero/drone-mini.webp')}
               width={mini.width}
@@ -249,6 +243,35 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
               className="block w-full"
               onError={(e) => (e.currentTarget.style.display = 'none')}
             />
+            {/* Spinning rotors: a blade pair seen nearly edge-on, turning too fast to follow. */}
+            {ROTORS.map((o) => (
+              <div
+                key={o.cx}
+                className="absolute"
+                style={{
+                  left: `${((o.cx - o.r) / mini.width) * 100}%`,
+                  top: `${((o.cy - 9) / mini.height) * 100}%`,
+                  width: `${((2 * o.r) / mini.width) * 100}%`,
+                  height: `${(18 / mini.height) * 100}%`,
+                  transform: `rotate(${o.tilt}deg)`,
+                }}
+              >
+                {/* A faint disc for the blur the eye sees... */}
+                <div
+                  className="absolute inset-0"
+                  style={{ background: 'radial-gradient(ellipse at center, rgba(176,34,56,0.22) 0%, rgba(176,34,56,0.1) 55%, transparent 72%)' }}
+                />
+                {/* ...and the blades themselves. */}
+                <svg
+                  viewBox="0 0 200 18"
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 h-full w-full"
+                  style={{ animation: `rn-prop ${o.period}s linear ${o.phase}s infinite` }}
+                >
+                  <path d="M0 9 Q45 3 100 7 Q155 3 200 9 Q155 15 100 11 Q45 15 0 9 Z" fill="#a8142c" />
+                </svg>
+              </div>
+            ))}
           </div>
         </div>
       </div>

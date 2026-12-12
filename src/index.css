@@ -123,6 +123,17 @@
   }
 }
 
+/* A rotor blade pair turning: its apparent length goes out and back. */
+@keyframes rn-prop {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.08);
+  }
+}
+
 @keyframes dash-draw {
   from {
     stroke-dashoffset: var(--path-len);
