@@ -234,6 +234,7 @@ export type Project = {
   demo?: readonly DemoLine[]
   demoNote?: string
   result?: string | null
+  photo?: Photo
   links: readonly Link[]
 }
 
@@ -310,6 +311,22 @@ export const projects: readonly Project[] = [
     links: [],
   },
   {
+    id: 'sumo',
+    name: 'Computer Vision SUMO Robot',
+    period: { start: '2023-04', end: '2023-07' },
+    summary:
+      'Autonomous SUMO robot with real-time object tracking on an NVIDIA Jetson Nano, in a 3D-printed chassis with two-axis camera motion.',
+    result: 'Third Place, Best Design Award: Jordan National Sumo Contest.',
+    photo: {
+      src: 'photos/sumo-award',
+      alt: 'Two team members in white contest T-shirts in front of an Al Hussein Technical University banner, one holding a small trophy and both holding a large cheque for the 3rd Place Design Award at the Sumo Contest 2023.',
+      caption: '3rd Place Design Award, Sumo Contest 2023, at Al Hussein Technical University.',
+      width: 960,
+      height: 1200,
+    },
+    links: [],
+  },
+  {
     id: 'firefighting',
     name: 'Firefighting Multirotor',
     period: { start: '2022-04', end: '2023-04' },
@@ -325,15 +342,6 @@ export const projects: readonly Project[] = [
     summary:
       '3D-printed six-axis arm on a mobile vehicle, driven by a wearable glove that maps tilt angles (α, β, γ) to X, Y, Z.',
     result: '1st Place, Princess Sumaya University for Technology robotics competition.',
-    links: [],
-  },
-  {
-    id: 'sumo',
-    name: 'Computer Vision SUMO Robot',
-    period: { start: '2023-04', end: '2023-07' },
-    summary:
-      'Autonomous SUMO robot with real-time object tracking on an NVIDIA Jetson Nano, in a 3D-printed chassis with two-axis camera motion.',
-    result: null,
     links: [],
   },
 ]

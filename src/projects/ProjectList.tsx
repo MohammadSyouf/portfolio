@@ -2,6 +2,7 @@
 // entry is a numbered waypoint with alternating alignment along a thin line.
 import { useLayoutEffect, useRef } from 'react'
 import { projects } from '../content'
+import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 
@@ -61,6 +62,26 @@ export default function ProjectList() {
                     <span aria-hidden="true" className="size-[7px] rounded-full bg-signal" />
                     {p.result}
                   </p>
+                )}
+                {p.photo && (
+                  <figure className={`mt-8 w-full max-w-[17rem] -rotate-1 ${i % 2 ? 'md:ml-auto md:rotate-1' : ''}`}>
+                    <img
+                      src={asset(`${p.photo.src}-480.webp`)}
+                      srcSet={`${asset(`${p.photo.src}-480.webp`)} 480w, ${asset(`${p.photo.src}.webp`)} ${p.photo.width}w`}
+                      sizes="17rem"
+                      width={p.photo.width}
+                      height={p.photo.height}
+                      alt={p.photo.alt}
+                      loading="lazy"
+                      className="block w-full rounded-sm border-[6px] border-cloud-50 shadow-[0_10px_30px_-12px_rgba(35,38,46,0.55)]"
+                      onError={(e) => {
+                        // No photo: hide the caption with it.
+                        const f = e.currentTarget.parentElement
+                        if (f) f.style.display = 'none'
+                      }}
+                    />
+                    <figcaption className="readout mt-2 text-heather-800">{p.photo.caption}</figcaption>
+                  </figure>
                 )}
                 {p.links.length > 0 && (
                   <ul className={`mt-4 flex gap-4 ${i % 2 ? 'md:justify-end' : ''}`}>
