@@ -75,13 +75,17 @@ the site never needs Python.
 
 `sculpt/*.sculta` are Sculta-Pipe scripts:
 
-- `quad.sculta`: the quadcopter from the photo. It is an approximate
-  F450-class model with named parts (arms, motors, propellers, plates, Jetson
-  Nano, GPS mast, landing gear), which the exploded view moves one by one.
+- `quad.sculta`: the quadcopter from the photo, as an approximate
+  F450-class model. It provides the quad blueprint and the avionics (PX4
+  flight controller, GPS mast, Jetson Nano) of the 3D model.
 - `imu.sculta` and `stack.sculta`: abstract section forms, labelled as
   such on the page.
 
-Regenerate every model and drawing with:
+The 3D quadcopter itself (`public/models/quad.glb`) is built by
+`tools/make_quad.py` from a CAD model of the F450 frame plus those avionics; see
+[`tools/README.md`](tools/README.md#b1-quadcopter-model).
+
+Regenerate the other models and every drawing with:
 
 ```sh
 npm run assets:sculpt

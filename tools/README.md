@@ -6,8 +6,9 @@ neither the site's build nor GitHub Actions needs Python, a GPU or any models.
 | Pipeline | Script | Outputs | Status |
 |---|---|---|---|
 | A. Hero layers (2.5D from the photo) | `tools/make_layers.py` | `public/hero/*`, `public/og.jpg`, `src/generated/hero-layers.json` | done |
-| B. Drone model (Sculta `.glb`) and blueprints (`.svg`) | `sculpt/` | `public/models`, `public/blueprints` | phase 3 |
-| C. Compression (gltf-transform) | npm script | in place | phase 3 |
+| B1. Quadcopter model (F450 CAD frame + Sculta avionics) | `tools/make_quad.py` | `public/models/quad.glb` | done |
+| B2. Section forms and blueprints (Sculta) | `npm run assets:sculpt` | `public/models/{imu,stack}.glb`, `public/blueprints/*.svg` | done |
+| C. Compression (gltf-transform, meshopt) | inside both scripts | in place | done |
 
 ## A. Hero layers
 
@@ -98,3 +99,52 @@ trace in `src/hero/layers.ts`, which was traced by hand along the asphalt crack.
 The layers in the repo were made from the 960×1280 copy of the photo. When the
 full-resolution original is available, rerun the script on it; nothing else
 changes.
+
+## B1. Quadcopter model
+
+`public/models/quad.glb` is the model in the projects section's exploded view.
+It combines two sources:
+
+- **Frame:** a third-party CAD assembly of the DJI F450, which is the frame of
+  the real drone. The arms, centre plates, motors, propellers and landing gear
+  come from it. The archive goes, unpacked, in `tools/source/f450/`, which
+  is git-ignored. The script reads `Parts/F450.stp`.
+- **Avionics:** the PX4 flight controller, the GPS mast and puck, and the
+  Jetson Nano box come from `sculpt/quad.sculta`. These are approximate shapes
+  of the parts on the real drone.
+
+Everything else in the CAD file is dropped, because it is not on the real drone
+or is too small to read on screen:
+
+- the Naza flight controller, PMU and LED;
+- the puck GPS;
+- the Zenmuse gimbal and GoPro camera;
+- the battery and ESCs;
+- cables and fasteners.
+
+Run it from the repo root after `npm ci`:
+
+```sh
+pip install -r tools/requirements.txt   # cascadio, trimesh (no GPU needed)
+tools/.venv/Scripts/python tools/make_quad.py
+```
+
+The script does the following:
+
+1. Tessellates the STEP with cascadio (OpenCASCADE), using a 0.4 mm linear
+   tolerance.
+2. Converts the axes: Z up and forward −X in the CAD, Y up and forward +X in
+   glTF.
+3. Merges the meshes of each part, names them with the prefixes in
+   `quadParts` (`src/content.ts`), and centres each part's geometry on its own
+   node, so the exploded view can push it outward.
+4. Sets the colours from the photo: red front arms and propellers, white rear
+   arms and landing gear.
+5. Adds the Sculta avionics, lifted to sit on the thicker F450 plates.
+6. Simplifies the meshes and compresses them with gltf-transform (meshopt).
+   The output is about 400 KB and loads only when the projects section is
+   near.
+
+`npm run assets:sculpt` writes only the quad's blueprint, and leaves this model
+alone. The page calls the model what it is: a CAD frame with modelled
+avionics, not a scan.

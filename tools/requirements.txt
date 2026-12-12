@@ -6,3 +6,6 @@ huggingface_hub==2.7.0
 numpy==2.5.5
 pillow==13.0.0
 opencv-python-headless==5.1.0.95
+# Quad model (tools/make_quad.py): STEP tessellation and glTF export
+cascadio==0.1.1
+trimesh==5.2.4

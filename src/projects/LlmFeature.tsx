@@ -174,7 +174,7 @@ export default function LlmFeature() {
               </div>
               {ready && (
                 <p className="readout absolute right-0 bottom-2 text-heather-800">
-                  3D model built in Sculta · approximate dimensions · not a scan
+                  F450 frame from a CAD model · avionics modelled in Sculta · not a scan
                 </p>
               )}
             </>

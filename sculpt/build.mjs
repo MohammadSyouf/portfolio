@@ -17,7 +17,9 @@ const sculta = join(root, 'node_modules/sculta-3d/bin/sculta.mjs')
 const gltf = join(root, 'node_modules/@gltf-transform/cli/bin/cli.js')
 
 const MODELS = [
-  { name: 'quad', title: 'LLM QUADCOPTER (APPROX. F450-CLASS MODEL)' },
+  // quad: only the blueprint comes from here. public/models/quad.glb is built by
+  // tools/make_quad.py (F450 CAD frame + this script's avionics).
+  { name: 'quad', title: 'LLM QUADCOPTER (APPROX. F450-CLASS MODEL)', drawingOnly: true },
   { name: 'imu', title: 'SECTION FORM: GIMBAL RINGS (ABSTRACT)' },
   { name: 'stack', title: 'SECTION FORM: SDK / SIM / CFG (ABSTRACT)' },
 ]
@@ -58,15 +60,22 @@ function kb(path) {
 
 mkdirSync(join(root, 'public/models'), { recursive: true })
 mkdirSync(join(root, 'public/blueprints'), { recursive: true })
+mkdirSync(join(root, 'tools/.cache'), { recursive: true })
 
-for (const { name, title } of MODELS) {
+for (const { name, title, drawingOnly } of MODELS) {
   const src = join(root, 'sculpt', `${name}.sculta`)
-  const glb = join(root, 'public/models', `${name}.glb`)
+  const glb = drawingOnly
+    ? join(root, 'tools/.cache', `${name}_sculta.glb`)
+    : join(root, 'public/models', `${name}.glb`)
   const svg = join(root, 'public/blueprints', `${name}.svg`)
   execFileSync(process.execPath, [sculta, 'eval', '--strict', '--scene', '--out', glb, '--draw', svg, src], {
     stdio: ['ignore', 'ignore', 'inherit'],
   })
   writeFileSync(svg, restyle(readFileSync(svg, 'utf8'), title))
+  if (drawingOnly) {
+    console.log(`${name}: ${kb(svg)} svg (model built by tools/make_quad.py)`)
+    continue
+  }
   execFileSync(
     process.execPath,
     [gltf, 'optimize', glb, glb, '--compress', 'meshopt', '--flatten', 'false', '--join', 'false',

@@ -112,7 +112,7 @@ function Model({ progress, labels, leaders, onReady }: Omit<QuadSceneProps, 'act
     // A gentle hover, as in the photo; while labelled, the model moves left
     // along the camera's right axis to leave room for the label column.
     camera.updateMatrixWorld()
-    right.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(-0.17 * ph.labels)
+    right.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(-0.14 * ph.labels)
     // oxlint-disable-next-line react/immutability -- per-frame three.js transforms
     right.y += Math.sin(t * 1.7) * 0.004
     // oxlint-disable-next-line react/immutability -- per-frame three.js transforms
