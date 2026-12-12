@@ -105,7 +105,8 @@ changes.
 `public/models/quad.glb` is the model in the projects section's exploded view.
 It combines two sources:
 
-- **Frame:** a third-party CAD assembly of the DJI F450, which is the frame of
+- **Frame:** a GrabCAD community CAD assembly of the DJI F450 (the download
+  `dji-f450-quadcopter-1`), which is the frame of
   the real drone. The arms, centre plates, motors, propellers and landing gear
   come from it. The archive goes, unpacked, in `tools/source/f450/`, which
   is git-ignored. The script reads `Parts/F450.stp`.
