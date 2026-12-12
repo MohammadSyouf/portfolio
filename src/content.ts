@@ -220,15 +220,55 @@ export const evidence: readonly { id: string; label: string; skills: readonly st
 // Exploded-view labels for the quadcopter model (public/models/quad.glb).
 // `prefix` matches node names from sculpt/quad.sculta; `dir` is the explode
 // direction in model space (x forward, y up, z right).
-export const quadParts: readonly { prefix: string; label: string; dir: [number, number, number] }[] = [
-  { prefix: 'prop_', label: 'Propellers', dir: [0, 1.6, 0] },
-  { prefix: 'motor_', label: 'Motors', dir: [0, 0.9, 0] },
-  { prefix: 'arm_', label: 'Frame arms · red front, white rear', dir: [0, 0, 0] },
-  { prefix: 'gps_', label: 'GPS module on its mast', dir: [0, 1.4, 0] },
-  { prefix: 'flight_controller', label: 'PX4 flight controller', dir: [0, 0.9, 0] },
-  { prefix: 'plate_', label: 'Centre plates', dir: [0, 0, 0] },
-  { prefix: 'jetson_nano', label: 'NVIDIA Jetson Nano · UART link to PX4', dir: [0, -1.4, 0] },
-  { prefix: 'gear_', label: 'Landing gear', dir: [0, -1.1, 0] },
+export const quadParts: readonly { prefix: string; label: string; dir: [number, number, number]; note: string }[] = [
+  {
+    prefix: 'prop_',
+    label: 'Propellers',
+    dir: [0, 1.6, 0],
+    note: 'Four propellers, one on each motor. A quadcopter steers by changing the speed of each one.',
+  },
+  {
+    prefix: 'motor_',
+    label: 'Motors',
+    dir: [0, 0.9, 0],
+    note: 'One motor at the end of each arm, four in all.',
+  },
+  {
+    prefix: 'arm_',
+    label: 'Frame arms · red front, white rear',
+    dir: [0, 0, 0],
+    note: 'An F450-style frame. The front pair of arms is red and the rear pair white, as on the real drone.',
+  },
+  {
+    prefix: 'gps_',
+    label: 'GPS module on its mast',
+    dir: [0, 1.4, 0],
+    note: 'The drone\'s GPS, raised on a mast above the frame. A go-to-waypoint command needs a position to fly to.',
+  },
+  {
+    prefix: 'flight_controller',
+    label: 'PX4 flight controller',
+    dir: [0, 0.9, 0],
+    note: 'The autopilot that flies the aircraft. It takes the control functions from the Jetson Nano over UART: arm, disarm, take off, land and go to waypoint.',
+  },
+  {
+    prefix: 'plate_',
+    label: 'Centre plates',
+    dir: [0, 0, 0],
+    note: 'Two plates that join the arms and carry the electronics.',
+  },
+  {
+    prefix: 'jetson_nano',
+    label: 'NVIDIA Jetson Nano · UART link to PX4',
+    dir: [0, -1.4, 0],
+    note: 'The companion computer, the white box under the frame. It runs the fine-tuned language model, which turns a natural-language command into one of the five control functions and sends it to the PX4 over UART.',
+  },
+  {
+    prefix: 'gear_',
+    label: 'Landing gear',
+    dir: [0, -1.1, 0],
+    note: 'Tall legs that keep the box under the frame clear of the ground.',
+  },
 ]
 
 export type DemoLine = { command: string; action: string }

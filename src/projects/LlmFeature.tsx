@@ -1,8 +1,9 @@
 // WP-04 · 02: the LLM-guided quadcopter, full screen. On desktop with WebGL
 // the stage is pinned while you scroll: the drone cut out of the hero photo
 // gives way to the Sculta 3D model, which turns, explodes into labelled parts
-// and reassembles. Elsewhere the stage shows the model's blueprint.
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react'
+// and reassembles; then it can be turned by dragging, and each part has a dot that
+// opens a short note. Elsewhere the stage shows the model's blueprint and the notes as a list.
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Fallback from '../components/Fallback'
 import { projects, quadParts } from '../content'
 import { layers } from '../hero/layers'
@@ -60,6 +61,20 @@ function Blueprint() {
   )
 }
 
+/** The parts and what each does, for screens without the 3D model. */
+function PartNotes() {
+  return (
+    <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      {quadParts.map((p) => (
+        <div key={p.prefix} className="border-t border-storm-400 pt-2">
+          <dt className="readout text-ink">{p.label}</dt>
+          <dd className="mt-1 text-[0.98rem] leading-snug">{p.note}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export default function LlmFeature() {
   const { motion, webgl3d } = useCapabilities()
   const use3d = motion && webgl3d
@@ -72,6 +87,21 @@ export default function LlmFeature() {
   const onReady = useCallback(() => setReady(true), [])
   const labels = useRef<(HTMLElement | null)[]>([])
   const leaders = useRef<(SVGPathElement | null)[]>([])
+  const hotspots = useRef<(HTMLElement | null)[]>([])
+  const hint = useRef<HTMLElement | null>(null)
+  const selRef = useRef(-1)
+  const [sel, setSel] = useState(-1)
+  const pick = useCallback((i: number) => {
+    const next = selRef.current === i ? -1 : i
+    selRef.current = next
+    setSel(next)
+  }, [])
+  useEffect(() => {
+    if (sel < 0) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && pick(sel)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sel, pick])
   const near = useInView(stage, '600px 0px', true)
   const visible = useInView(stage, '0px')
 
@@ -82,7 +112,7 @@ export default function LlmFeature() {
         scrollTrigger: {
           trigger: section.current,
           start: 'top top',
-          end: () => `+=${window.innerHeight * 2.6}`,
+          end: () => `+=${window.innerHeight * 3.4}`, // the last fifth is the hold, where the model can be handled
           pin: true,
           scrub: 0.4,
           invalidateOnRefresh: true,
@@ -143,7 +173,16 @@ export default function LlmFeature() {
                 >
                 <Fallback fallback={<Blueprint />}>
                   <Suspense fallback={null}>
-                    <QuadScene active={visible} progress={progress} labels={labels} leaders={leaders} onReady={onReady} />
+                    <QuadScene
+                      active={visible}
+                      progress={progress}
+                      labels={labels}
+                      leaders={leaders}
+                      hotspots={hotspots}
+                      selected={selRef}
+                      hint={hint}
+                      onReady={onReady}
+                    />
                   </Suspense>
                 </Fallback>
                 </div>
@@ -184,6 +223,57 @@ export default function LlmFeature() {
                   </span>
                 ))}
               </div>
+              <div className="absolute inset-0 overflow-hidden" style={{ pointerEvents: 'none' }}>
+                {quadParts.map((p, i) => (
+                  <button
+                    key={p.prefix}
+                    type="button"
+                    ref={(el) => {
+                      hotspots.current[i] = el
+                    }}
+                    onClick={() => pick(i)}
+                    aria-pressed={sel === i}
+                    aria-label={`${p.label}: ${sel === i ? 'close the note' : 'read the note'}`}
+                    style={{ visibility: 'hidden', opacity: 0, pointerEvents: 'none' }}
+                    className="group absolute top-0 left-0 grid size-8 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+                    tabIndex={-1}
+                  >
+                    <span className="grid size-[18px] place-items-center rounded-full border border-signal bg-cloud-50/90 transition-colors group-hover:bg-signal group-data-[on=true]:bg-signal">
+                      <span className="size-[6px] rounded-full bg-signal group-hover:bg-cloud-50 group-data-[on=true]:bg-cloud-50" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p
+                ref={(el) => {
+                  hint.current = el
+                }}
+                className="readout pointer-events-none absolute top-0 left-0 text-heather-800"
+                style={{ opacity: 0 }}
+                aria-hidden="true"
+              >
+                Drag to turn · select a dot for a note
+              </p>
+              {sel >= 0 && (
+                <div
+                  role="region"
+                  aria-label="Part note"
+                  className="absolute right-0 bottom-12 w-[min(22rem,92%)] rounded-sm border border-storm-400 bg-cloud-50/95 p-4 shadow-[0_10px_30px_-12px_rgba(35,38,46,0.55)]"
+                >
+                  <p className="readout text-heather-800">
+                    Part {sel + 1} of {quadParts.length}
+                  </p>
+                  <h4 className="mt-1 text-[1.25rem] leading-tight font-[450]">{quadParts[sel].label}</h4>
+                  <p className="mt-2 text-[1.02rem] leading-snug">{quadParts[sel].note}</p>
+                  <button
+                    type="button"
+                    onClick={() => pick(sel)}
+                    className="readout mt-3 rounded-sm border border-storm-400 px-2 py-1 text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Close
+                  </button>
+                </div>
+              )}
               {ready && (
                 <p className="readout absolute right-0 bottom-2 text-heather-800">
                   F450 frame from a GrabCAD community model · avionics modelled in Sculta · not a scan
@@ -194,11 +284,14 @@ export default function LlmFeature() {
             <figure className="flex h-full flex-col">
               <PhotoDrone className="mx-auto w-[70%]" />
               <Blueprint />
+              <PartNotes />
             </figure>
           )}
           <ul className="sr-only">
             {quadParts.map((p) => (
-              <li key={p.prefix}>{p.label}</li>
+              <li key={p.prefix}>
+                {p.label}: {p.note}
+              </li>
             ))}
           </ul>
         </div>
