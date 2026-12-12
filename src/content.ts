@@ -178,14 +178,28 @@ export const skills: Record<string, readonly string[]> = {
   ],
 }
 
-// Where the CV shows each skill in use. An edge exists only where the CV text
-// links the skill to that role or project; skills without one are listed with
-// no edge.
+// Where each skill was used. An edge links a skill to a role or project; skills
+// without one are listed with no edge.
 export const evidence: readonly { id: string; label: string; skills: readonly string[] }[] = [
   {
     id: 'marsnav',
-    label: 'MARSNAV',
-    skills: ['GNSS/INS', 'KF / EKF / ESKF / MSCKF', 'State estimation', 'Embedded C/C++', 'Bare-metal & RTOS', 'PIC', 'UART, SPI, I2C, CAN, USB', 'Sensor integration'],
+    label: '24-state GNSS/INS',
+    skills: [
+      'GNSS/INS',
+      'KF / EKF / ESKF / MSCKF',
+      'State estimation',
+      'Embedded C/C++',
+      'C',
+      'C++',
+      'Python',
+      'MATLAB / Simulink',
+      'MPLAB X',
+      'Bare-metal & RTOS',
+      'PIC',
+      'Interrupts, timers, DMA, PWM, ADC, GPIO',
+      'UART, SPI, I2C, CAN, USB',
+      'Sensor integration',
+    ],
   },
   {
     id: 'vps',

@@ -88,8 +88,7 @@ export default function Skills() {
           <SectionHead n={2} id="skills" title="Systems" kicker="skills, and where they were used" />
         </div>
         <p className="mt-6 max-w-[60ch] text-[1.05rem] leading-snug text-heather-800">
-          Hover or focus a project to see the skills it used, or a skill to see where it was used. Only links stated
-          in the CV are drawn.
+          Hover or focus a project to see the skills it used, or a skill to see where it was used.
         </p>
 
         <div ref={wrap} className="relative mt-14 grid gap-12 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-24">
