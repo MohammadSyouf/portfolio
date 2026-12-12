@@ -189,17 +189,24 @@ a render of a mock-up). Two steps, both on this PC (the sim at `E:/ResilientNav-
    - It forces `Scenery=Swisstopo`. The project default is Google 3D Tiles, whose frames the sim's
      licence notes allow only for local testing. A frame from Google tiles shows a "Google Maps"
      attribution bar at the bottom; if you see it, the shot must be redone.
-   - The calibration lab needs the setup path: `-SetupScreen -Extra "-OpenLab"`.
+   - The calibration lab and the sensor mounting (payload) workspace need the setup path:
+     `-SetupScreen -Extra "-OpenLab"` and `-SetupScreen -Extra "-OpenPayload"`.
    - The shots used: `b_thun` (lszw_32_circuit), `c_denied` (lszw_circuit_gnss_denied, F4 plots),
      `d_night` (c182_town_night_traffic_rain), `e_lidar` (quad_warehouse_lidar,
      `LidarViewAtStart=1`), `f_cams` (lszw_32_circuit_3cam, F3), `g_planner` (quad_town, F2),
-     `h_setup` (quad_town, `-SetupScreen`), `i_lab` (quad_town, `-SetupScreen -Extra "-OpenLab"`).
+     `h_setup` (quad_town, `-SetupScreen`), `i_lab` (quad_town, `-SetupScreen -Extra "-OpenLab"`),
+     `j_payload` (quad_town, `-SetupScreen -Extra "-OpenPayload"`, clicks on the Top, Side and Front views).
 2. **Cut the video**: `tools/.venv/Scripts/python -I tools/sim_video/make_video.py`. It trims each
-   shot, adds a caption, opens with the ResilientNav logo intro
-   (`tools/sim_video/logo_intro_dark_1080p.mp4`, rendered by the film project's
-   `scripts/render_logo_intro.py`), closes with a "coming soon" card for the SDK and the
-   configurator, and writes `public/video/sim-tour.mp4` (muted, 1280x720, 30 fps, about 12 MB) and
-   a poster. The shot list and captions are the `SEGMENTS` table at the top of the script.
+   shot and sets it on a 1280x864 frame: the footage (1280x720) on top, untouched, and a caption band
+   under it in the site's own fonts (Newsreader and IBM Plex Mono, instanced from the web fonts into
+   `tools/sim_video/fonts/`) and colours, with a waypoint line that marks the chapter, like the page's
+   rail. It opens with the ResilientNav logo intro (`tools/sim_video/logo_intro_dark_1080p.mp4`,
+   rendered by the film project's `scripts/render_logo_intro.py`), dissolves between shots and closes
+   with a "coming soon" card for the SDK and the configurator. It writes `public/video/sim-tour.mp4`
+   (muted, 30 fps, about 11 MB), a poster and `sim-tour-cues.json` (the captions as text, with start
+   times). The shot list and captions are the `SEGMENTS` table at the top of the script.
 
 The page loads the file only when the section is near, plays it only while it is on screen, offers a
 pause button, and shows just the poster under `prefers-reduced-motion` until the visitor presses play.
+Below the desktop breakpoint the caption band is cropped away and the same captions are shown as text
+from `sim-tour-cues.json`, where they can be read on a phone.

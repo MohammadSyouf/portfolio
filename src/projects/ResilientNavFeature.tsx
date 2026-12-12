@@ -46,85 +46,91 @@ export default function ResilientNavFeature() {
       aria-labelledby="rn-h"
       className="relative px-6 py-24 sm:px-10 lg:min-h-svh lg:pl-28 lg:py-28"
     >
-      <div className="mx-auto grid w-full max-w-6xl items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
-        {/* The drawing stays in view while the text scrolls past it. */}
-        <div className="relative lg:sticky lg:top-24">
+      <div className="mx-auto w-full max-w-6xl">
+        <p className="readout text-heather-800">WP-04 · Projects · 01</p>
+        <div className="mt-3 flex items-center gap-4">
+          {/* The project's own mark: a ring with a dotted gap (the lost signal) around a heading arrow. */}
+          <img
+            src={asset('brand/resilientnav-mark.svg')}
+            width={120}
+            height={120}
+            alt=""
+            aria-hidden="true"
+            className="h-14 w-14 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]"
+            onError={(e) => (e.currentTarget.style.display = 'none')}
+          />
+          <h3 id="rn-h" className="text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[0.98] font-[450] tracking-[-0.015em]">
+            {project.name}
+          </h3>
+        </div>
+        <p className="readout mt-4 text-heather-800">{project.kind}</p>
+
+        {/* The simulator tour, full width so its captions can be read. */}
+        <figure className="mt-10">
           <div ref={sheet} className="relative">
             <SimVideo />
           </div>
-          <p className="readout mt-2 text-heather-800">
-            Video · ResilientNav-SIM, captured from the simulator. The SDK and the configurator are coming soon.
-          </p>
-          <p className="mt-1 text-[0.85rem] leading-snug text-heather-800">
-            Scenery © swisstopo (swissALTI3D, swissIMAGE). Some aircraft and vehicle models are third-party community assets used under their own licences.
-          </p>
-        </div>
+          <figcaption>
+            <p className="readout mt-2 text-heather-800">
+              Video · ResilientNav-SIM, captured from the simulator. The SDK and the configurator are coming soon.
+            </p>
+            <p className="mt-1 text-[0.85rem] leading-snug text-heather-800">
+              Scenery © swisstopo (swissALTI3D, swissIMAGE). Some aircraft and vehicle models are third-party community assets used under their own licences.
+            </p>
+          </figcaption>
+        </figure>
 
-        <div>
-          <p className="readout text-heather-800">WP-04 · Projects · 01</p>
-          <div className="mt-3 flex items-center gap-4">
-            {/* The project's own mark: a ring with a dotted gap (the lost signal) around a heading arrow. */}
-            <img
-              src={asset('brand/resilientnav-mark.svg')}
-              width={120}
-              height={120}
-              alt=""
-              aria-hidden="true"
-              className="h-14 w-14 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]"
-              onError={(e) => (e.currentTarget.style.display = 'none')}
-            />
-            <h3 id="rn-h" className="text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[0.98] font-[450] tracking-[-0.015em]">
-              {project.name}
-            </h3>
-          </div>
-          <p className="readout mt-4 text-heather-800">{project.kind}</p>
+        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
+          <div>
+            <p className="text-[clamp(1.35rem,2vw,1.7rem)] leading-tight italic">{project.tagline}</p>
+            <p className="mt-4 text-[1.1rem] leading-snug">{project.summary}</p>
 
-          <p className="mt-6 text-[clamp(1.35rem,2vw,1.7rem)] leading-tight italic">{project.tagline}</p>
-          <p className="mt-4 text-[1.1rem] leading-snug">{project.summary}</p>
-
-          <div className="mt-6 border-l-2 border-signal pl-4">
-            <p className="readout text-heather-800">The problem</p>
-            <p className="mt-1 text-[1.05rem] leading-snug">{project.problem}</p>
+            <div className="mt-6 border-l-2 border-signal pl-4">
+              <p className="readout text-heather-800">The problem</p>
+              <p className="mt-1 text-[1.05rem] leading-snug">{project.problem}</p>
+            </div>
           </div>
 
-          <p className="readout mt-10 text-heather-800">Three products, one contract</p>
-          <ol className="mt-4 space-y-7">
-            {project.parts?.map((x, i) => (
-              <li key={x.name} data-part className="grid grid-cols-[2.5rem_1fr] gap-3">
-                <span className="readout pt-1 text-signal">{String(i + 1).padStart(2, '0')}</span>
-                <div>
-                  <h4 className="readout flex flex-wrap items-baseline gap-x-3 text-ink">
-                    {x.name}
-                    {x.status && (
-                      <span className="rounded-sm border border-signal px-2 py-0.5 text-signal">{x.status}</span>
+          <div>
+            <p className="readout text-heather-800">Three products, one contract</p>
+            <ol className="mt-4 space-y-7">
+              {project.parts?.map((x, i) => (
+                <li key={x.name} data-part className="grid grid-cols-[2.5rem_1fr] gap-3">
+                  <span className="readout pt-1 text-signal">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h4 className="readout flex flex-wrap items-baseline gap-x-3 text-ink">
+                      {x.name}
+                      {x.status && (
+                        <span className="rounded-sm border border-signal px-2 py-0.5 text-signal">{x.status}</span>
+                      )}
+                    </h4>
+                    <p className="mt-1 text-[1.05rem] leading-snug">{x.text}</p>
+                    {x.tags && (
+                      <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${x.name} contents`}>
+                        {x.tags.map((t) => (
+                          <li key={t} className="readout rounded-sm border border-storm-400 px-2 py-1 text-ink">
+                            {t}
+                          </li>
+                        ))}
+                      </ul>
                     )}
-                  </h4>
-                  <p className="mt-1 text-[1.05rem] leading-snug">{x.text}</p>
-                  {x.tags && (
-                    <ul className="mt-3 flex flex-wrap gap-2" aria-label={`${x.name} contents`}>
-                      {x.tags.map((t) => (
-                        <li key={t} className="readout rounded-sm border border-storm-400 px-2 py-1 text-ink">
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          {project.links.length > 0 && (
-            <ul className="mt-8 flex gap-4">
-              {project.links.map((l) => (
-                <li key={l.href}>
-                  <a className="readout underline underline-offset-4" href={l.href}>
-                    {l.label} ↗
-                  </a>
+                  </div>
                 </li>
               ))}
-            </ul>
-          )}
+            </ol>
+
+            {project.links.length > 0 && (
+              <ul className="mt-8 flex gap-4">
+                {project.links.map((l) => (
+                  <li key={l.href}>
+                    <a className="readout underline underline-offset-4" href={l.href}>
+                      {l.label} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
     </article>

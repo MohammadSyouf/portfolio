@@ -1,0 +1,100 @@
+[
+ {
+  "start": 4.3,
+  "chapter": 1,
+  "of": 10,
+  "label": "Aircraft and terrain",
+  "text": "Fixed-wing and multirotor aircraft fly over real swisstopo terrain, under an integrated open-source autopilot."
+ },
+ {
+  "start": 11.9,
+  "chapter": 2,
+  "of": 10,
+  "label": "Environments",
+  "text": "Generated cities with traffic and pedestrians, plus warehouses, offices and factories. GNSS degrades between the buildings."
+ },
+ {
+  "start": 18.5,
+  "chapter": 3,
+  "of": 10,
+  "label": "Mission planner",
+  "text": "Plan the route, then place zones and events: a GNSS outage, a spoofing window, a street canyon."
+ },
+ {
+  "start": 25.1,
+  "chapter": 4,
+  "of": 10,
+  "label": "GNSS faults",
+  "text": "Signal loss and spoofing run on a schedule. Live plots set the true position against the estimate."
+ },
+ {
+  "start": 32.7,
+  "chapter": 5,
+  "of": 10,
+  "label": "Weather and light",
+  "text": "Night, fog and rain, with lit traffic. Poor visibility changes what the sensors can see."
+ },
+ {
+  "start": 40.3,
+  "chapter": 6,
+  "of": 10,
+  "label": "Sensor models",
+  "text": "A lidar draws its returns as it scans. The IMU, magnetometer, barometer and laser altimeter are modelled as well."
+ },
+ {
+  "start": 47.9,
+  "chapter": 7,
+  "of": 10,
+  "label": "Cameras",
+  "text": "Up to six cameras with configurable mounts, shown beside the flight view while it runs."
+ },
+ {
+  "start": 55.5,
+  "chapter": 8,
+  "of": 10,
+  "label": "Mission setup",
+  "text": "Choose the aircraft, payload, environment and faults, and check the setup before the flight."
+ },
+ {
+  "start": 60.1,
+  "chapter": 9,
+  "of": 10,
+  "label": "Sensor mounting",
+  "text": "Place each sensor on the aircraft's 3D model: its position, its orientation and how it really sits against the mount."
+ },
+ {
+  "start": 66.7,
+  "chapter": 9,
+  "of": 10,
+  "label": "Sensor mounting",
+  "text": "The mounts set the lever arms and axes the simulation measures with, so installation errors can be tested."
+ },
+ {
+  "start": 72.3,
+  "chapter": 10,
+  "of": 10,
+  "label": "Calibration lab",
+  "text": "Set what each sensor measures and how it errs. The bench plots are the models' own output, not an illustration."
+ },
+ {
+  "start": 75.9,
+  "chapter": 10,
+  "of": 10,
+  "label": "Calibration lab",
+  "text": "GNSS: the error scatter, availability, and the effect of a denial window."
+ },
+ {
+  "start": 80.5,
+  "chapter": 10,
+  "of": 10,
+  "label": "Calibration lab",
+  "text": "Magnetometer: the field over a turn, raw and corrected."
+ },
+ {
+  "start": 85.1,
+  "chapter": 10,
+  "of": 10,
+  "label": "Calibration lab",
+  "text": "Error model: noise, bias instability, scale factor and timing, set per sensor."
+ }
+]
