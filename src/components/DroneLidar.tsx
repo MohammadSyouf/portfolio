@@ -1,27 +1,24 @@
-// A 3D lidar on the flying drone. It spins a cone of beams (rings of different tilt, like a
-// multi-channel scanning lidar) from the drone down onto the page. The page is treated as a relief:
-// a line of text stands a little proud of the page, the photo is lifted by its own depth map
-// (road, trees, and the person nearest to the viewer). Each beam stops where it meets that relief, so the rings
-// bend and break over the text and over the person, and each return is drawn with its height:
-// larger, darker and brighter the nearer it is to the drone. It is decoration, drawn from the page's
-// text boxes and the photo's depth map. Off with reduced motion (the companion drone is too), and it
-// stops when the drone is not on screen.
+// A lidar on the flying drone. Beams are aimed at what is around it, which is the person in the hero
+// photo and the lines of text on the page. Each beam stops at the first surface it meets, leaves a
+// return point there (shaded by the photo's depth on the person), and bounces off the surface: a
+// short ray leaves at the mirrored angle. Nothing is drawn where a beam meets nothing. It is
+// decoration, drawn from the page's text boxes and the person's cut-out and depth map. Off with
+// reduced motion (the companion drone is too), and it stops when the drone is not on screen.
 import { useEffect, useRef } from 'react'
 import { gsap } from '../lib/scroll'
 import { dronePos } from '../lib/droneAway'
 import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 
+type Box = { l: number; t: number; r: number; b: number }
 
 const TEXT = 'h1,h2,h3,h4,p,li,a,button,figcaption,.readout'
-const CELL = 8 // px per relief cell
-const LIFE = 1.5 // seconds a return stays
-const TEXT_H = 46 // how far a line of text stands off the page, in px
-const PHOTO_H = 190 // relief of the photo's nearest depth, in px
-const BODY_H = 150 // the person is at least this high
-
-// Point storage: x, y, z (height), birth time.
-const CAP = 6000
+const LIFE = 1.7 // seconds a return stays
+const BOUNCE_LIFE = 0.32
+const CAP = 5000
+const BCAP = 260
+const MW = 120
+const MH = 160
 
 export default function DroneLidar() {
   const { motion } = useCapabilities()
@@ -34,9 +31,6 @@ export default function DroneLidar() {
     let dpr = 1
     let vw = 0
     let vh = 0
-    let gw = 0
-    let gh = 0
-    let relief = new Float32Array(0)
     const size = () => {
       dpr = Math.min(1.5, window.devicePixelRatio || 1)
       vw = window.innerWidth
@@ -44,89 +38,59 @@ export default function DroneLidar() {
       canvas.width = Math.round(vw * dpr)
       canvas.height = Math.round(vh * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      gw = Math.ceil(vw / CELL)
-      gh = Math.ceil(vh / CELL)
-      relief = new Float32Array(gw * gh)
       dirty = true
     }
 
-    // The photo's depth (near = bright) and the person's cut-out, as small grids.
-    const DW = 120
-    const DH = 160
+    // The person's cut-out and the photo's depth, as small grids in the photo's own frame.
+    let mask: Uint8Array | null = null
     let depth: Float32Array | null = null
-    let person: Uint8Array | null = null
+    let bodyCells: Uint32Array = new Uint32Array(0)
     const load = (src: string, fn: (d: Uint8ClampedArray) => void) => {
       const img = new Image()
       img.onload = () => {
         const c = document.createElement('canvas')
-        c.width = DW
-        c.height = DH
+        c.width = MW
+        c.height = MH
         const g = c.getContext('2d', { willReadFrequently: true })!
-        g.drawImage(img, 0, 0, DW, DH)
-        fn(g.getImageData(0, 0, DW, DH).data)
-        dirty = true
+        g.drawImage(img, 0, 0, MW, MH)
+        fn(g.getImageData(0, 0, MW, MH).data)
       }
       img.src = asset(src)
     }
+    load('hero/person-640.webp', (d) => {
+      const m = new Uint8Array(MW * MH)
+      const cells: number[] = []
+      for (let i = 0; i < m.length; i++) {
+        m[i] = d[i * 4 + 3] > 110 ? 1 : 0
+        if (m[i]) cells.push(i)
+      }
+      mask = m
+      bodyCells = Uint32Array.from(cells)
+    })
     load('hero/depth.png', (d) => {
-      const a = new Float32Array(DW * DH)
+      const a = new Float32Array(MW * MH)
       for (let i = 0; i < a.length; i++) a[i] = d[i * 4] / 255
       depth = a
     })
-    load('hero/person-640.webp', (d) => {
-      const a = new Uint8Array(DW * DH)
-      for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] > 110 ? 1 : 0
-      person = a
-    })
 
-    // The relief of what is on screen: text lines and the photo, rebuilt when the page moves.
+    // Lines of text, one box per line, refreshed when the page moves.
+    let boxes: Box[] = []
     let dirty = true
-    let lastBuild = -1
-    const build = () => {
-      relief.fill(0)
-      const panel = document.querySelector<HTMLElement>('.hero-panel')?.getBoundingClientRect()
-      if (panel && depth && panel.bottom > 0 && panel.top < vh) {
-        const i0 = Math.max(0, Math.floor(panel.left / CELL))
-        const i1 = Math.min(gw - 1, Math.ceil(panel.right / CELL))
-        const j0 = Math.max(0, Math.floor(panel.top / CELL))
-        const j1 = Math.min(gh - 1, Math.ceil(panel.bottom / CELL))
-        for (let j = j0; j <= j1; j++) {
-          const v = ((j + 0.5) * CELL - panel.top) / panel.height
-          if (v < 0 || v >= 1) continue
-          for (let i = i0; i <= i1; i++) {
-            const u = ((i + 0.5) * CELL - panel.left) / panel.width
-            if (u < 0 || u >= 1) continue
-            const k = Math.floor(v * DH) * DW + Math.floor(u * DW)
-            // The sky is far (flat); the road and trees rise toward the viewer.
-            const dv = depth[k]
-            let h = dv < 0.14 ? 0 : Math.pow(dv, 1.25) * PHOTO_H
-            if (person && person[k]) h = Math.max(h, BODY_H + depth[k] * 50)
-            relief[j * gw + i] = h
-          }
-        }
-      }
+    let lastCollect = -1
+    const collect = () => {
+      const out: Box[] = []
       const range = document.createRange()
-      let n = 0
       document.querySelectorAll<HTMLElement>(TEXT).forEach((el) => {
-        if (n > 420 || el.closest('[aria-hidden="true"], .sr-only, nav')) return
+        if (out.length > 420 || el.closest('[aria-hidden="true"], .sr-only, nav')) return
         const r = el.getBoundingClientRect()
         if (r.bottom < 0 || r.top > vh || r.width < 4 || r.height < 4) return
         range.selectNodeContents(el)
         for (const q of Array.from(range.getClientRects())) {
           if (q.width < 6 || q.height < 6 || q.bottom < 0 || q.top > vh) continue
-          n++
-          const i0 = Math.max(0, Math.floor((q.left - 2) / CELL))
-          const i1 = Math.min(gw - 1, Math.floor((q.right + 2) / CELL))
-          const j0 = Math.max(0, Math.floor((q.top - 1) / CELL))
-          const j1 = Math.min(gh - 1, Math.floor((q.bottom + 1) / CELL))
-          for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) relief[j * gw + i] = Math.max(relief[j * gw + i], TEXT_H)
+          out.push({ l: q.left - 2, t: q.top - 1, r: q.right + 2, b: q.bottom + 1 })
         }
       })
-    }
-    const at = (x: number, y: number) => {
-      const i = Math.floor(x / CELL)
-      const j = Math.floor(y / CELL)
-      return i < 0 || j < 0 || i >= gw || j >= gh ? 0 : relief[j * gw + i]
+      boxes = out
     }
     const markDirty = () => {
       dirty = true
@@ -136,26 +100,25 @@ export default function DroneLidar() {
     window.addEventListener('scroll', markDirty, { passive: true })
     window.addEventListener('resize', onResize)
 
-    // Returns, as a ring buffer.
+    // Returns and bounces, as ring buffers.
     const px = new Float32Array(CAP)
     const py = new Float32Array(CAP)
     const pz = new Float32Array(CAP)
     const pt = new Float32Array(CAP)
+    const pk = new Uint8Array(CAP) // 1 = on the person
     let head = 0
     let count = 0
-    const push = (x: number, y: number, z: number, t: number) => {
-      px[head] = x
-      py[head] = y
-      pz[head] = z
-      pt[head] = t
-      head = (head + 1) % CAP
-      if (count < CAP) count++
-    }
+    const bx0 = new Float32Array(BCAP)
+    const by0 = new Float32Array(BCAP)
+    const bx1 = new Float32Array(BCAP)
+    const by1 = new Float32Array(BCAP)
+    const bt = new Float32Array(BCAP)
+    let bhead = 0
+    let bcount = 0
 
     let clock = 0
-    let spin = 0
     let wasOn = false
-    const lastHit: { x: number; y: number }[] = []
+    const beams: number[] = []
 
     const tick = (_: number, dtMs: number) => {
       const dt = Math.min(dtMs / 1000, 0.1)
@@ -167,85 +130,198 @@ export default function DroneLidar() {
       }
       wasOn = true
       clock += dt
-      if (dirty && clock - lastBuild > 0.07) {
-        build()
+      if (dirty && clock - lastCollect > 0.2) {
+        collect()
         dirty = false
-        lastBuild = clock
+        lastCollect = clock
       }
       ctx.clearRect(0, 0, vw, vh)
 
       const desk = dronePos.desk
-      const K = desk ? 8 : 6 // rings (channels)
-      const zO = desk ? 360 : 240 // height of the lidar above the page, px
-      const phi0 = 0.16
-      const phi1 = desk ? 1.12 : 1.0
-      const STEP = desk ? 0.028 : 0.05 // angle between returns on a ring, radians
+      const R = desk ? 760 : 460
+      const perFrame = desk ? 7 : 4
       const ox = dronePos.x
       const oy = dronePos.y + dronePos.w * 0.12
+      const panel = document.querySelector<HTMLElement>('.hero-panel')?.getBoundingClientRect()
+      const bodyOn = !!panel && !!mask && bodyCells.length > 0 && panel.bottom > 0 && panel.top < vh
+      beams.length = 0
 
-      // Spin: new returns for the angle just swept, on every ring.
-      const dSpin = dt * 3.2
-      const a0 = spin
-      spin += dSpin
-      const first = Math.ceil(a0 / STEP)
-      const last = Math.floor(spin / STEP)
-      for (let k = 0; k < K; k++) {
-        const phi = phi0 + ((phi1 - phi0) * k) / (K - 1)
-        const sp = Math.sin(phi)
-        const cp = Math.cos(phi)
-        // The rings counter-rotate a little so they do not line up.
-        for (let n = first; n <= last; n++) {
-          const al = n * STEP * (k % 2 ? 1 : -1) + k * 0.6
-          const dx = sp * Math.cos(al)
-          const dy = sp * Math.sin(al)
-          // Where the beam meets the relief: start on the page and lift to the surface it hits.
-          let h = 0
-          let x = 0
-          let y = 0
-          for (let it = 0; it < 6; it++) {
-            const tt = (zO - h) / cp
-            x = ox + dx * tt
-            y = oy + dy * tt
-            const nh = at(x, y)
-            if (Math.abs(nh - h) < 2) {
-              h = nh
+      for (let n = 0; n < perFrame; n++) {
+        // Aim at a random spot on the person or on a line of text within reach.
+        let tx = 0
+        let ty = 0
+        let ok = false
+        for (let tries = 0; tries < 6 && !ok; tries++) {
+          if (bodyOn && panel && (Math.random() < 0.55 || boxes.length === 0)) {
+            const c = bodyCells[Math.floor(Math.random() * bodyCells.length)]
+            tx = panel.left + ((c % MW) + 0.5) / MW * panel.width
+            ty = panel.top + (Math.floor(c / MW) + 0.5) / MH * panel.height
+          } else if (boxes.length) {
+            const b = boxes[Math.floor(Math.random() * boxes.length)]
+            tx = b.l + Math.random() * (b.r - b.l)
+            ty = b.t + Math.random() * (b.b - b.t)
+          } else break
+          const d = Math.hypot(tx - ox, ty - oy)
+          ok = d > 24 && d < R && tx > 0 && tx < vw && ty > 0 && ty < vh
+        }
+        if (!ok) continue
+        const L = Math.hypot(tx - ox, ty - oy)
+        const dx = (tx - ox) / L
+        const dy = (ty - oy) / L
+
+        // First surface on the way: a line of text (slab test) or the person (march the mask).
+        let best = L + 4
+        let nx = -dx
+        let ny = -dy
+        let onBody = false
+        let bodyU = 0
+        let bodyV = 0
+        for (const b of boxes) {
+          if (ox >= b.l && ox <= b.r && oy >= b.t && oy <= b.b) continue
+          let t0 = 0
+          let t1 = best
+          let ax = 0
+          if (dx !== 0) {
+            const a = (b.l - ox) / dx
+            const c = (b.r - ox) / dx
+            const lo = Math.min(a, c)
+            if (lo > t0) {
+              t0 = lo
+              ax = 1
+            }
+            t1 = Math.min(t1, Math.max(a, c))
+          } else if (ox < b.l || ox > b.r) continue
+          if (dy !== 0) {
+            const a = (b.t - oy) / dy
+            const c = (b.b - oy) / dy
+            const lo = Math.min(a, c)
+            if (lo > t0) {
+              t0 = lo
+              ax = 2
+            }
+            t1 = Math.min(t1, Math.max(a, c))
+          } else if (oy < b.t || oy > b.b) continue
+          if (t1 >= t0 && t0 > 0 && t0 < best) {
+            best = t0
+            onBody = false
+            if (ax === 1) {
+              nx = dx > 0 ? -1 : 1
+              ny = 0
+            } else {
+              nx = 0
+              ny = dy > 0 ? -1 : 1
+            }
+          }
+        }
+        if (bodyOn && panel && mask) {
+          for (let s = 8; s < best; s += 4) {
+            const x = ox + dx * s
+            const y = oy + dy * s
+            const u = (x - panel.left) / panel.width
+            const v = (y - panel.top) / panel.height
+            if (u < 0 || u >= 1 || v < 0 || v >= 1) continue
+            const iu = Math.floor(u * MW)
+            const iv = Math.floor(v * MH)
+            if (mask[iv * MW + iu]) {
+              best = s
+              onBody = true
+              bodyU = iu
+              bodyV = iv
+              // The surface faces away from the cut-out: minus the mask's gradient.
+              let gx = 0
+              let gy = 0
+              for (let j = -3; j <= 3; j++) {
+                for (let i = -3; i <= 3; i++) {
+                  const a = iu + i
+                  const b2 = iv + j
+                  if (a < 0 || b2 < 0 || a >= MW || b2 >= MH) continue
+                  if (mask[b2 * MW + a]) {
+                    gx += i
+                    gy += j
+                  }
+                }
+              }
+              const gl = Math.hypot(gx, gy)
+              if (gl > 1.5) {
+                nx = -gx / gl
+                ny = -gy / gl
+              } else {
+                nx = -dx
+                ny = -dy
+              }
               break
             }
-            h = Math.min(nh, zO - 20)
           }
-          if (x < -10 || y < -10 || x > vw + 10 || y > vh + 10) continue
-          push(x, y, h, clock)
-          lastHit[k] = { x, y }
         }
+        if (best > L + 3) continue // it met nothing: no return, no beam
+        const hx = ox + dx * best
+        const hy = oy + dy * best
+        if (dx * nx + dy * ny > 0) {
+          nx = -nx
+          ny = -ny
+        }
+        // Return point; on the person its height comes from the photo's depth.
+        const z = onBody && depth ? depth[bodyV * MW + bodyU] : 0.35
+        px[head] = hx
+        py[head] = hy
+        pz[head] = z
+        pt[head] = clock
+        pk[head] = onBody ? 1 : 0
+        head = (head + 1) % CAP
+        if (count < CAP) count++
+        // The bounce: the ray mirrored about the surface, short.
+        const dn = dx * nx + dy * ny
+        const rx = dx - 2 * dn * nx
+        const ry = dy - 2 * dn * ny
+        const len = 26 + Math.random() * 30
+        bx0[bhead] = hx
+        by0[bhead] = hy
+        bx1[bhead] = hx + rx * len
+        by1[bhead] = hy + ry * len
+        bt[bhead] = clock
+        bhead = (bhead + 1) % BCAP
+        if (bcount < BCAP) bcount++
+        beams.push(hx, hy)
       }
 
-      // The beams of the newest returns, one per ring.
+      // The beams of this frame, from the drone to where they stopped.
       ctx.lineWidth = 1
-      ctx.strokeStyle = 'rgba(208,72,90,0.26)'
+      ctx.strokeStyle = 'rgba(208,72,90,0.34)'
       ctx.beginPath()
-      for (let k = 0; k < K; k++) {
-        const h = lastHit[k]
-        if (!h) continue
+      for (let i = 0; i < beams.length; i += 2) {
         ctx.moveTo(ox, oy)
-        ctx.lineTo(h.x, h.y)
+        ctx.lineTo(beams[i], beams[i + 1])
       }
       ctx.stroke()
 
-      // The returns: height makes them larger and darker, age fades them.
+      // The bounces, short and quick.
+      ctx.lineWidth = 1.2
+      for (let m = 0; m < bcount; m++) {
+        const i = (bhead - 1 - m + BCAP) % BCAP
+        const age = clock - bt[i]
+        if (age > BOUNCE_LIFE) break
+        const a = 1 - age / BOUNCE_LIFE
+        ctx.strokeStyle = `rgba(232,160,171,${0.85 * a})`
+        ctx.beginPath()
+        ctx.moveTo(bx0[i], by0[i])
+        ctx.lineTo(bx1[i], by1[i])
+        ctx.stroke()
+      }
+
+      // The returns: on the person they are larger and darker where the photo is nearer.
       for (let m = 0; m < count; m++) {
-        const idx = (head - 1 - m + CAP) % CAP
-        const age = clock - pt[idx]
+        const i = (head - 1 - m + CAP) % CAP
+        const age = clock - pt[i]
         if (age > LIFE) break
         const a = 1 - age / LIFE
-        const z = pz[idx]
-        const hz = Math.min(1, z / 200)
-        const s = 1.9 + hz * 2.2 + a * 0.9
-        // near: deep red; on the page: light red
-        const r = Math.round(208 - hz * 65)
-        const g = Math.round(72 - hz * 38)
-        const b = Math.round(90 - hz * 32)
-        ctx.fillStyle = `rgba(${r},${g},${b},${(0.4 + 0.6 * a) * (0.6 + 0.4 * hz)})`
-        ctx.fillRect(px[idx] - s / 2, py[idx] - s / 2, s, s)
+        const z = pz[i]
+        const body = pk[i] === 1
+        const s = body ? 2 + z * 1.8 : 2.2
+        const r = body ? Math.round(160 - z * 20) : 208
+        const g = body ? Math.round(44 - z * 10) : 72
+        const b = body ? Math.round(66 - z * 10) : 90
+        ctx.fillStyle = `rgba(${r},${g},${b},${(0.3 + 0.7 * a) * (body ? 0.95 : 0.85)})`
+        ctx.fillRect(px[i] - s / 2, py[i] - s / 2, s, s)
       }
     }
     gsap.ticker.add(tick)
