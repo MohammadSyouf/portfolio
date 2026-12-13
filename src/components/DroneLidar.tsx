@@ -34,8 +34,10 @@ export default function DroneLidar() {
     let vh = 0
     const size = () => {
       dpr = Math.min(1.5, window.devicePixelRatio || 1)
-      vw = window.innerWidth
-      vh = window.innerHeight
+      // The canvas's own CSS size, not innerWidth: with a classic scrollbar the window is wider than the
+      // page's viewport, and a bitmap sized to the window would be squeezed sideways onto the canvas.
+      vw = canvas.clientWidth || document.documentElement.clientWidth
+      vh = canvas.clientHeight || window.innerHeight
       canvas.width = Math.round(vw * dpr)
       canvas.height = Math.round(vh * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -100,6 +102,9 @@ export default function DroneLidar() {
     size()
     window.addEventListener('scroll', markDirty, { passive: true })
     window.addEventListener('resize', onResize)
+    // The page's scrollbar can appear after this mounts (the sections load later) without a window resize.
+    const ro = new ResizeObserver(() => size())
+    ro.observe(canvas)
 
     // Returns and bounces, as ring buffers.
     const px = new Float32Array(CAP)
@@ -335,6 +340,7 @@ export default function DroneLidar() {
       gsap.ticker.remove(tick)
       window.removeEventListener('scroll', markDirty)
       window.removeEventListener('resize', onResize)
+      ro.disconnect()
     }
   }, [motion])
 
