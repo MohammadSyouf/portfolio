@@ -315,6 +315,7 @@ export const projects: readonly Project[] = [
           'Visual-inertial odometry (SLAM, MSCKF, optimization)',
           'Loop closure',
           'Visual positioning (VPS)',
+          'Native protocol, MAVLink 2 and ROS 2',
         ],
       },
       {
