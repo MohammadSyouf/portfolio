@@ -312,7 +312,7 @@ export const projects: readonly Project[] = [
           'GNSS/INS error-state filter',
           'Integrity monitoring',
           'AHRS',
-          'Visual-inertial odometry (MSCKF, sliding window)',
+          'Visual-inertial odometry (SLAM, MSCKF, optimization)',
           'Loop closure',
           'Visual positioning (VPS)',
         ],
