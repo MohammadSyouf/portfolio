@@ -12,7 +12,7 @@
 import { useEffect, useRef } from 'react'
 import mini from '../generated/drone-mini.json'
 import { asset } from '../lib/env'
-import { setDroneAway } from '../lib/droneAway'
+import { setDroneAway, setDronePos } from '../lib/droneAway'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 
@@ -307,6 +307,7 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       setSY(w / sw)
       // It takes over from the photo's drone as it lifts off.
       setOp(op)
+      setDronePos(gx, gy, w, op, e, mq.matches)
       setDroneAway(clamp01((op - 0.3) / 0.4))
       // Banks into its turns on the loop; leans into the flight on the way to the rail.
       const v = ss - prevSs

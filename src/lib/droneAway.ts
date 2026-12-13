@@ -8,3 +8,16 @@ export function setDroneAway(v: number): void {
   droneAway.v = v
   document.documentElement.style.setProperty('--drone-away', String(v))
 }
+
+// Where the companion drone is on screen, for the lidar effect that is drawn from it
+// (src/components/DroneLidar.tsx). `docked` is 0 on the hero loop and 1 on the rail.
+export const dronePos = { x: 0, y: 0, w: 0, op: 0, docked: 0, desk: true }
+
+export function setDronePos(x: number, y: number, w: number, op: number, docked: number, desk: boolean): void {
+  dronePos.x = x
+  dronePos.y = y
+  dronePos.w = w
+  dronePos.op = op
+  dronePos.docked = docked
+  dronePos.desk = desk
+}
