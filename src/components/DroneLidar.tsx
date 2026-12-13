@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react'
 import { gsap } from '../lib/scroll'
 import { dronePos } from '../lib/droneAway'
 import { asset } from '../lib/env'
+import { photoFrame } from '../lib/photoFrame'
 import { useCapabilities } from '../lib/hooks'
 
 type Box = { l: number; t: number; r: number; b: number }
@@ -142,7 +143,7 @@ export default function DroneLidar() {
       const perFrame = desk ? 3 : 2
       const ox = dronePos.x
       const oy = dronePos.y + dronePos.w * 0.12
-      const panel = document.querySelector<HTMLElement>('.hero-panel')?.getBoundingClientRect()
+      const panel = photoFrame()
       const bodyOn = !!panel && !!mask && bodyCells.length > 0 && panel.bottom > 0 && panel.top < vh
       beams.length = 0
 

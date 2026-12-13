@@ -13,6 +13,7 @@ import { useEffect, useRef } from 'react'
 import mini from '../generated/drone-mini.json'
 import { asset } from '../lib/env'
 import { setDroneAway, setDronePos } from '../lib/droneAway'
+import { photoFrame } from '../lib/photoFrame'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 
@@ -282,11 +283,11 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       // drone would overlap it, it eases out to the left (over the road) or up (over the sky).
       let tkx = 0
       let tky = 0
-      if (!mq.matches && panelBox.w > 0) {
-        const top = panelBox.t - raw
-        const rl = panelBox.l + panelBox.w * 0.5
-        const rt = top + panelBox.h * 0.2
-        const rb = top + panelBox.h * 1.02
+      const pf = mq.matches ? null : photoFrame()
+      if (pf) {
+        const rl = pf.left + pf.width * 0.5
+        const rt = pf.top + pf.height * 0.2
+        const rb = pf.bottom + pf.height * 0.02
         const hw = w / 2 + 16
         const hh = (w * ASPECT) / 2 + 16
         const overX = fx + hw - rl // > 0: right side of the drone is past the box's left edge
