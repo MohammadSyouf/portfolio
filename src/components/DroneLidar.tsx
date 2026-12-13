@@ -13,8 +13,8 @@ import { useCapabilities } from '../lib/hooks'
 type Box = { l: number; t: number; r: number; b: number }
 
 const TEXT = 'h1,h2,h3,h4,p,li,a,button,figcaption,.readout'
-const LIFE = 1.7 // seconds a return stays
-const BOUNCE_LIFE = 0.32
+const LIFE = 1.1 // seconds a return stays
+const BOUNCE_LIFE = 0.28
 const CAP = 5000
 const BCAP = 260
 const MW = 120
@@ -139,7 +139,7 @@ export default function DroneLidar() {
 
       const desk = dronePos.desk
       const R = desk ? 760 : 460
-      const perFrame = desk ? 7 : 4
+      const perFrame = desk ? 3 : 2
       const ox = dronePos.x
       const oy = dronePos.y + dronePos.w * 0.12
       const panel = document.querySelector<HTMLElement>('.hero-panel')?.getBoundingClientRect()
@@ -273,7 +273,12 @@ export default function DroneLidar() {
         const dn = dx * nx + dy * ny
         const rx = dx - 2 * dn * nx
         const ry = dy - 2 * dn * ny
-        const len = 26 + Math.random() * 30
+        // Only some returns bounce, and the bounce is short, so the surface is outlined, not scribbled over.
+        if (Math.random() > 0.3) {
+          beams.push(hx, hy)
+          continue
+        }
+        const len = 14 + Math.random() * 12
         bx0[bhead] = hx
         by0[bhead] = hy
         bx1[bhead] = hx + rx * len
@@ -286,7 +291,7 @@ export default function DroneLidar() {
 
       // The beams of this frame, from the drone to where they stopped.
       ctx.lineWidth = 1
-      ctx.strokeStyle = 'rgba(208,72,90,0.34)'
+      ctx.strokeStyle = 'rgba(208,72,90,0.2)'
       ctx.beginPath()
       for (let i = 0; i < beams.length; i += 2) {
         ctx.moveTo(ox, oy)
@@ -295,13 +300,13 @@ export default function DroneLidar() {
       ctx.stroke()
 
       // The bounces, short and quick.
-      ctx.lineWidth = 1.2
+      ctx.lineWidth = 1
       for (let m = 0; m < bcount; m++) {
         const i = (bhead - 1 - m + BCAP) % BCAP
         const age = clock - bt[i]
         if (age > BOUNCE_LIFE) break
         const a = 1 - age / BOUNCE_LIFE
-        ctx.strokeStyle = `rgba(232,160,171,${0.85 * a})`
+        ctx.strokeStyle = `rgba(222,110,126,${0.7 * a})`
         ctx.beginPath()
         ctx.moveTo(bx0[i], by0[i])
         ctx.lineTo(bx1[i], by1[i])
