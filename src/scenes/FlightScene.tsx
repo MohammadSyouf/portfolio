@@ -12,7 +12,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { Studio, View } from './kit'
-import Aircraft from './Aircraft'
+import Aircraft, { type CameraAim } from './Aircraft'
 import { damp, usePointer } from './pointer'
 import type { SceneProps } from './Stage'
 import { heightAt, heightTexture, TILE } from './terrain'
@@ -91,7 +91,8 @@ const groundFrag = /* glsl */ `
     float f5 = f / 5.0;
     float major = 1.0 - smoothstep(0.6, 1.8, abs(fract(f5 - 0.5) - 0.5) / fwidth(f5));
     float calm = 1.0 - smoothstep(0.35, 0.9, w);
-    col = mix(col, uLine, max(line * 0.34, major * 0.62) * calm);
+    // None on the flat valley floors, where every point would count as on the line.
+    col = mix(col, uLine, max(line * 0.34, major * 0.62) * calm * smoothstep(0.01, 0.05, h));
 
     // The aircraft's shadow.
     vec2 sd = vW.xz - uPos.xz - vec2(-0.35, 0.2);
@@ -251,6 +252,9 @@ function World({ beat, still }: FlightProps & { still: boolean }) {
   const ground = useRef<THREE.Mesh>(null)
   const craft = useRef<THREE.Group>(null)
   const prop = useRef<THREE.Group>(null)
+  const eye = useRef<THREE.Group>(null)
+  const aim = useRef<CameraAim>({ pan: 0, tilt: 0.45 })
+  const sun = useRef<THREE.Group>(null)
   const axes = useRef<THREE.Group>(null)
   const shell = useRef<THREE.Mesh>(null)
   const plumb = useRef<THREE.Group>(null)
@@ -335,6 +339,7 @@ function World({ beat, still }: FlightProps & { still: boolean }) {
     shell: 0.2,
     cam: { ...SHOTS[0] },
     pos: new THREE.Vector3(),
+    eye: new THREE.Vector3(),
     look: new THREE.Vector3(),
     dir: new THREE.Vector3(),
     drift: 0,
@@ -367,6 +372,9 @@ function World({ beat, still }: FlightProps & { still: boolean }) {
       c.rotateZ(v.bank + 0.03 * Math.sin(t * 1.3))
       c.rotateX(0.025 * Math.sin(t * 0.9))
     }
+    sun.current?.position.copy(v.pos)
+    // The camera looks ahead, and straight down at its footprint when it is the one navigating.
+    aim.current.tilt = 0.45 + 0.85 * vision
     if (prop.current && !still) prop.current.rotation.z += dt * 34
     if (axes.current) {
       axes.current.visible = where > 0.02
@@ -417,10 +425,11 @@ function World({ beat, still }: FlightProps & { still: boolean }) {
     if (rays.current) {
       rays.current.visible = vision > 0.02
       const a = m.rayGeo.attributes.position as THREE.BufferAttribute
+      eye.current?.getWorldPosition(v.eye)
       ;[[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j], n) => {
         const x = fx + (uz * i + ux * j) * half
         const z = fz + (-ux * i + uz * j) * half
-        a.setXYZ(n * 2, v.pos.x + v.dir.x * 0.36, v.pos.y - 0.12, v.pos.z + v.dir.z * 0.36)
+        a.setXYZ(n * 2, v.eye.x, v.eye.y, v.eye.z)
         a.setXYZ(n * 2 + 1, x, heightAt(x, z) + 0.01, z)
       })
       a.needsUpdate = true
@@ -475,13 +484,46 @@ function World({ beat, still }: FlightProps & { still: boolean }) {
           <meshBasicMaterial color="#8f223a" depthTest={false} transparent />
         </mesh>
       </group>
+      {/* The sun goes with the aircraft, so its shadow map stays small and sharp. */}
+      <group ref={sun}>
+        <Sun />
+      </group>
       <group ref={craft}>
-        <Aircraft prop={prop} />
+        <Aircraft prop={prop} aim={aim} eye={eye} />
         <Axes group={axes} />
       </group>
       <mesh ref={shell} material={m.shellMat} renderOrder={4}>
         <sphereGeometry args={[1, 48, 32]} />
       </mesh>
+    </>
+  )
+}
+
+function Sun() {
+  const light = useRef<THREE.DirectionalLight>(null)
+  const target = useRef<THREE.Group>(null)
+  useEffect(() => {
+    if (light.current && target.current) light.current.target = target.current
+  }, [])
+  return (
+    <>
+      <directionalLight
+        ref={light}
+        position={[3, 5, 2.4]}
+        intensity={2.2}
+        color="#fff3e2"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.006}
+        shadow-camera-left={-1.5}
+        shadow-camera-right={1.5}
+        shadow-camera-top={1.5}
+        shadow-camera-bottom={-1.5}
+        shadow-camera-near={2}
+        shadow-camera-far={10}
+      />
+      <group ref={target} />
     </>
   )
 }
@@ -499,8 +541,8 @@ function Offset() {
 
 export default function FlightScene({ beat, ...rest }: SceneProps & FlightProps) {
   return (
-    <View {...rest} fov={34} position={[3, 4, 64]}>
-      <Studio intensity={0.6} />
+    <View {...rest} fov={34} position={[3, 4, 64]} shadows>
+      <Studio intensity={0.62} sun={false} />
       <Offset />
       <World beat={beat} still={rest.still} />
     </View>

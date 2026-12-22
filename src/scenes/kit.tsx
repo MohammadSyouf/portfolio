@@ -9,6 +9,7 @@ import type { SceneProps } from './Stage'
 type ViewProps = SceneProps & {
   fov?: number
   position: [number, number, number]
+  shadows?: boolean
   children: ReactNode
 }
 
@@ -21,7 +22,7 @@ function Settle() {
   return null
 }
 
-export function View({ active, still, light, fov = 30, position, children }: ViewProps) {
+export function View({ active, still, light, fov = 30, position, shadows = false, children }: ViewProps) {
   return (
     <Canvas
       className="!absolute inset-0"
@@ -29,6 +30,7 @@ export function View({ active, still, light, fov = 30, position, children }: Vie
       // The layout size, not the box on screen: sections tilt in, and a tilted box measures short.
       resize={{ offsetSize: true }}
       dpr={[1, light ? 1.5 : 1.75]}
+      shadows={shadows && 'percentage'}
       frameloop={still ? 'demand' : active ? 'always' : 'never'}
       camera={{ fov, near: 0.05, far: 80, position }}
       gl={{ alpha: true, antialias: true, toneMapping: THREE.NeutralToneMapping }}
@@ -40,7 +42,7 @@ export function View({ active, still, light, fov = 30, position, children }: Vie
 }
 
 /** Soft reflections from a generated room (no network request), and a sun. */
-export function Studio({ intensity = 0.55 }: { intensity?: number }) {
+export function Studio({ intensity = 0.55, sun = true }: { intensity?: number; sun?: boolean }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
@@ -59,7 +61,7 @@ export function Studio({ intensity = 0.55 }: { intensity?: number }) {
   }, [gl, scene, intensity, invalidate])
   return (
     <>
-      <directionalLight position={[3, 6, 4]} intensity={2.1} color="#fff6ea" />
+      {sun && <directionalLight position={[3, 6, 4]} intensity={2.1} color="#fff6ea" />}
       <directionalLight position={[-4, 2, -3]} intensity={0.8} color="#c9d3e2" />
     </>
   )

@@ -76,7 +76,8 @@ near the viewport, stops rendering while it is off-screen, and drops it (with it
 WebGL context) when it is far away. All of them are drawn in code; there are no
 model files.
 
-- **About** (`FlightScene.tsx`, desktop only): a fixed-wing aircraft over generated
+- **About** (`FlightScene.tsx`, desktop only): a fixed-wing survey aircraft with a camera
+  gimbal (`Aircraft.tsx`, lofted in code, also over the hero's second stop) over generated
   terrain. Each line of the text changes the drawing: body axes, GPS fixes and the
   fused track, a long flight, the camera's ground footprint, the uncertainty shell.
 - **Projects 03 to 05** (`ProjectScene.tsx`): the SUMO robot tracks its opponent, the

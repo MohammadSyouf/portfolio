@@ -16,6 +16,7 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { droneAway, heroDive } from '../lib/droneAway'
 import Aircraft from '../scenes/Aircraft'
+import { Studio } from '../scenes/kit'
 import { heightTexture } from '../scenes/terrain'
 import { crack, heroUrls } from './layers'
 import { ASPECT, DEPTH_SLOPE, DEPTH_ZERO, EYE, FOCAL, groundZ, HORIZON, MAP_GLSL, mapY, onMap, rayX, rayY, VANISH } from './world'
@@ -710,8 +711,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       <mesh geometry={geo.plate} material={m.plate} frustumCulled={false} renderOrder={2} />
       <primitive object={lines[0]} renderOrder={3} />
       <primitive object={lines[1]} renderOrder={3} />
-      <hemisphereLight args={['#ffffff', '#b7b0a7', 2.2]} />
-      <directionalLight position={[3, 5, 2]} intensity={2.4} />
+      <Studio intensity={0.7} />
       {STOPS.map((k, i) => (
         <group key={k.z} ref={(el) => { stops.current[i] = el }}>
           <mesh ref={(el) => { feet.current[i] = el }} geometry={geo.rings} position-y={0.012} frustumCulled={false} renderOrder={4}>
@@ -719,7 +719,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
           </mesh>
           {i === 0 && <mesh geometry={geo.signal} material={m.signal} frustumCulled={false} renderOrder={4} />}
           {i === 1 && (
-            <group position={[0.95, 1.5, -0.3]}>
+            <group position={[1.4, 1.5, -0.35]}>
               <mesh geometry={geo.orbit} material={m.orbit} frustumCulled={false} renderOrder={4} />
               <group ref={plane} scale={0.44}>
                 <Aircraft prop={prop} />
