@@ -406,7 +406,6 @@ export const projects: readonly Project[] = [
     period: { start: '2022-04', end: '2023-04' },
     summary:
       'Funded drone project that deploys fire-extinguisher balls over a horizontal distance, so the operator can stay at a safe stand-off.',
-    result: '1st Place, Best Design Award: Faculty of Engineering Robotics Challenge.',
     scene: { caption: 'Illustration, not the original aircraft', hint: 'Release, arc, impact' },
     links: [],
   },
