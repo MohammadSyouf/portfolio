@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { heroFacts, person } from '../content'
 import { hasWebGL, isMobileLike, prefersReducedMotion } from '../lib/env'
 import { heroDive } from '../lib/droneAway'
-import { gsap, scrollToId } from '../lib/scroll'
+import { gsap, scrollToId, ScrollTrigger } from '../lib/scroll'
 import MotionToggle from '../components/MotionToggle'
 import FlightPath from './FlightPath'
 import HeroCss from './HeroCss'
@@ -81,6 +81,9 @@ export default function Hero() {
     return () => {
       ctx.revert()
       heroDive.v = heroDive.len = heroDive.g = 0
+      // If the 3D gives way to the photo, the pinned distance goes with it: everything below
+      // moves up and has to be measured again.
+      requestAnimationFrame(() => ScrollTrigger.refresh())
     }
   }, [useGL])
   const lat = `${person.coords.lat.toFixed(2)}°N`

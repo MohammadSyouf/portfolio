@@ -9,7 +9,7 @@
 /* oxlint-disable react/immutability -- three.js uniforms, cameras and buffers are written every frame */
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
@@ -557,6 +557,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
   }, [])
 
   // The scan-in: the camera settles into the photo's own viewpoint as the scan crosses.
+  const [settled, setSettled] = useState(false) // the aircraft is built only then, not during the scan
   const scan = useRef({ reveal: 1.3, cloud: 0, back: 1, plan: 0, done: false })
   useEffect(() => {
     onReady()
@@ -565,6 +566,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     const tl = gsap.timeline({
       onComplete: () => {
         s.done = true
+        setSettled(true)
         onSettled()
       },
     })
@@ -697,6 +699,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     m.orbit.uniforms.uTurn.value = a
     if (plane.current) {
       plane.current.visible = m.orbit.uniforms.uOn.value > 0.02
+      if (s.done) plane.current.scale.setScalar(THREE.MathUtils.damp(plane.current.scale.x, 0.44, 3, dt))
       plane.current.position.set(Math.cos(a) * 1.05, 0.05 * Math.sin(t * 0.9), Math.sin(a) * 1.05)
       plane.current.rotation.set(0, Math.PI - a, 0)
       plane.current.rotateZ(-0.42)
@@ -711,7 +714,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       <mesh geometry={geo.plate} material={m.plate} frustumCulled={false} renderOrder={2} />
       <primitive object={lines[0]} renderOrder={3} />
       <primitive object={lines[1]} renderOrder={3} />
-      <Studio intensity={0.7} />
+      {settled && <Studio intensity={0.7} />}
       {STOPS.map((k, i) => (
         <group key={k.z} ref={(el) => { stops.current[i] = el }}>
           <mesh ref={(el) => { feet.current[i] = el }} geometry={geo.rings} position-y={0.012} frustumCulled={false} renderOrder={4}>
@@ -721,9 +724,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
           {i === 1 && (
             <group position={[1.4, 1.5, -0.35]}>
               <mesh geometry={geo.orbit} material={m.orbit} frustumCulled={false} renderOrder={4} />
-              <group ref={plane} scale={0.44}>
-                <Aircraft prop={prop} />
-              </group>
+              <group ref={plane} scale={0.001}>{settled && <Aircraft prop={prop} />}</group>
             </group>
           )}
           {i === 2 && <mesh geometry={geo.fix} material={m.fix} position={[1.05, 0.02, 0.1]} frustumCulled={false} renderOrder={4} />}
