@@ -77,7 +77,8 @@ export default function ProjectList() {
                 )}
               </div>
               <div className={`md:col-span-5 md:self-start ${i % 2 ? 'md:order-3' : ''}`}>
-                <h3 className="text-[clamp(1.8rem,3vw,2.6rem)] leading-tight">{p.name}</h3>
+                <h3 className="text-[clamp(1.8rem,3vw,2.6rem)] leading-tight text-balance">{p.name}</h3>
+                {p.kind && <p className="readout mt-3 text-heather-800">{p.kind}</p>}
                 <p className="mt-3 max-w-[60ch] text-[1.1rem] leading-snug">{p.summary}</p>
                 {p.result && (
                   <p className="readout mt-4 inline-flex items-center gap-2 text-ink">

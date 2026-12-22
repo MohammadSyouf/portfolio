@@ -404,23 +404,14 @@ export const projects: readonly Project[] = [
     links: [],
   },
   {
-    // From the team's CAD drawing and Mohammad's own description: dates, role and result are not supplied yet.
     id: 'firefighter',
-    name: 'JUST Fighters Firefighter Robot',
-    summary:
-      'Four-wheeled firefighter robot with a lightweight truss arm on a turntable. Geared servos drive the elbow and a toothed, two-jaw scoop. It is driven by a wearable glove: an IMU and potentiometers read the hand, and a pair of nRF radio modules carries its movements to the robot.',
-    result: null,
-    scene: { caption: 'Robot modelled from its CAD drawing; glove illustrated', hint: 'Move across it: the glove leads, the robot follows' },
-    links: [],
-  },
-  {
-    id: 'arm',
-    name: '6-DOF Robotic Arm',
+    name: 'Firefighter Robot with a 6-DOF Arm',
+    kind: 'Team JUST Fighters',
     period: { start: '2022-05', end: '2022-10' },
     summary:
-      '3D-printed six-axis arm on a mobile vehicle, driven by a wearable glove that maps tilt angles (α, β, γ) to X, Y, Z.',
+      '3D-printed six-axis arm on a four-wheeled firefighter robot, driven by a wearable glove. An IMU and potentiometers read the hand, its tilt angles (α, β, γ) map to X, Y, Z, and a pair of nRF radio modules carries the movements to the robot.',
     result: '1st Place, Princess Sumaya University for Technology robotics competition.',
-    scene: { caption: 'Illustration, not the original arm', hint: 'Move across it to lead the gripper' },
+    scene: { caption: 'Robot modelled from its CAD drawing; glove illustrated', hint: 'Move across it: the glove leads, the robot follows' },
     links: [],
   },
 ]

@@ -75,12 +75,12 @@ model files.
 - **About** (`FlightScene.tsx`, desktop only): a fixed-wing aircraft over generated
   terrain. Each line of the text changes the drawing: body axes, GPS fixes and the
   fused track, a long flight, the camera's ground footprint, the uncertainty shell.
-- **Projects 03 to 06** (`ProjectScene.tsx`): the SUMO robot tracks its opponent,
-  the multirotor throws an extinguisher ball, and the arm follows the pointer with
-  inverse kinematics. The SUMO robot (`SumoRobot.tsx`) is modelled from photographs
-  of the real one and the firefighter robot (`FirefighterRobot.tsx`) from its CAD
-  drawing, both by eye. Its control glove (`ControlGlove.tsx`) leads it over a drawn
-  radio link; the glove is illustrated from a description. The other two are illustrations. The page labels each.
+- **Projects 03 to 05** (`ProjectScene.tsx`): the SUMO robot tracks its opponent, the
+  multirotor throws an extinguisher ball, and a control glove leads the firefighter
+  robot over a drawn radio link. The SUMO robot (`SumoRobot.tsx`) is modelled from
+  photographs and the firefighter robot (`FirefighterRobot.tsx`) from its CAD drawing,
+  both by eye. The glove (`ControlGlove.tsx`) and the multirotor are illustrations.
+  The page labels each.
 - **Contact** (`GlobeScene.tsx`): 24 satellites on six planes, with a link from
   Amman to each one above its horizon. The land points come from
   `tools/make_land.mjs` (Natural Earth outlines, public domain).

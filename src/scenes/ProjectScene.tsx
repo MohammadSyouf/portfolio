@@ -1,7 +1,8 @@
 // Small working models for the other projects. Each one does what its text says. The
 // SUMO robot is modelled from photographs of the real one (SumoRobot.tsx) and the
-// firefighter robot from its CAD drawing (FirefighterRobot.tsx, with its ControlGlove.tsx); the firefighting multirotor and the six-axis arm are illustrations of the idea, not
-// copies of the original machines, and the page labels them so.
+// firefighter robot from its CAD drawing (FirefighterRobot.tsx, with its
+// ControlGlove.tsx). The firefighting multirotor is an illustration of the idea, not a
+// copy of the original aircraft, and the page labels it so.
 /* oxlint-disable react/immutability -- three.js buffers are written every frame */
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
@@ -446,160 +447,19 @@ function Fighter({ still }: { still: boolean }) {
   )
 }
 
-/* ---------- Six-axis arm on its vehicle: the gripper follows the pointer, as it followed the glove ---------- */
-
-const L1 = 0.72
-const L2 = 0.62
-const WRIST = 0.3
-const SHOULDER = 0.62
-
-function Arm({ still }: { still: boolean }) {
-  const yaw = useRef<THREE.Group>(null)
-  const a1 = useRef<THREE.Group>(null)
-  const a2 = useRef<THREE.Group>(null)
-  const a3 = useRef<THREE.Group>(null)
-  const roll = useRef<THREE.Group>(null)
-  const jaws = useRef<(THREE.Mesh | null)[]>([])
-  const goal = useRef<THREE.Group>(null)
-  const drop = useRef<THREE.Mesh>(null)
-  const pointer = usePointer(1.05)
-  const p = useRef(new THREE.Vector3(0.9, 0.8, 0.4))
-  const want = useMemo(() => new THREE.Vector3(), [])
-
-  useFrame(({ clock }, delta) => {
-    const dt = Math.min(delta, 0.05)
-    const t = still ? 1.4 : clock.elapsedTime
-    // Pointer across: around the base. Pointer up: higher. With no pointer it traces a slow figure.
-    if (pointer.current.on && !still) {
-      const a = pointer.current.x * 1.25
-      const r = 1.02 + 0.12 * Math.cos(t * 0.7)
-      want.set(Math.sin(a) * r, 0.86 + pointer.current.y * 0.72, Math.cos(a) * r * 0.9)
-    } else {
-      want.set(0.95 * Math.sin(t * 0.6), 0.86 + 0.42 * Math.sin(t * 1.2), 0.86 + 0.16 * Math.cos(t * 0.6))
-    }
-    if (still) p.current.copy(want)
-    else p.current.set(damp(p.current.x, want.x, 4.5, dt), damp(p.current.y, want.y, 4.5, dt), damp(p.current.z, want.z, 4.5, dt))
-    const g = p.current
-
-    // Inverse kinematics: turn the base to face the goal, then a two-link solution to the
-    // wrist, which stays level behind the goal.
-    const face = Math.atan2(g.x, g.z)
-    const reach = Math.max(0.2, Math.hypot(g.x, g.z) - WRIST)
-    const h = g.y - SHOULDER
-    const d = Math.min(L1 + L2 - 0.02, Math.max(Math.abs(L1 - L2) + 0.05, Math.hypot(reach, h)))
-    const lift = Math.atan2(h, reach)
-    const s = lift + Math.acos(THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1))
-    const e = Math.acos(THREE.MathUtils.clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)) - Math.PI
-    // Links point along +y at rest; a rotation about x tips them toward +z.
-    if (yaw.current) yaw.current.rotation.y = face
-    if (a1.current) a1.current.rotation.x = Math.PI / 2 - s
-    if (a2.current) a2.current.rotation.x = -e
-    if (a3.current) a3.current.rotation.x = s + e
-    if (roll.current) roll.current.rotation.y = still ? 0.4 : 0.7 * Math.sin(t * 0.9)
-    const open = still ? 0.055 : 0.05 + 0.022 * Math.sin(t * 1.6)
-    jaws.current.forEach((j, i) => j && (j.position.x = (i ? -1 : 1) * open))
-    goal.current?.position.copy(g)
-    if (drop.current) {
-      drop.current.position.set(g.x, g.y / 2, g.z)
-      drop.current.scale.y = Math.max(0.01, g.y)
-    }
-  })
-
-  const joint = (r: number, w: number) => (
-    <group rotation-z={Math.PI / 2}>
-      <Rod r={r} h={w}><Dark /></Rod>
-      <Rod r={r * 0.55} h={w + 0.012}><Red /></Rod>
-    </group>
-  )
-  const link = (len: number, w: number) => (
-    <>
-      {[1, -1].map((s) => (
-        <Box key={s} at={[s * w, len / 2, 0]} size={[0.035, len - 0.04, 0.1]}><Print /></Box>
-      ))}
-      <Box at={[0, len * 0.5, 0]} size={[w * 2, 0.05, 0.07]}><Steel /></Box>
-      <Box at={[0, len * 0.28, 0]} size={[w * 1.7, 0.13, 0.085]}><Dark /></Box>
-    </>
-  )
-
-  return (
-    <>
-      <Rig at={[0, 0.7, 0.15]} still={still} sway={0.1} />
-      <GroundShadow size={3.1} opacity={0.36} />
-      <gridHelper args={[2.2, 11, '#b9bdc9', '#b9bdc9']} position-y={0.003} />
-      {/* The vehicle. */}
-      <group position-z={-0.12}>
-        <Box at={[0, 0.24, 0]} size={[0.62, 0.14, 0.92]}><Print /></Box>
-        <Box at={[0, 0.325, 0]} size={[0.5, 0.03, 0.8]}><Dark /></Box>
-        {[1, -1].flatMap((s) =>
-          [0.3, -0.3].map((z) => (
-            <group key={`${s}${z}`} position={[s * 0.38, 0.17, z]} rotation-z={Math.PI / 2}>
-              <Rod r={0.17} h={0.12}><Dark /></Rod>
-              <Rod r={0.085} h={0.13}><Steel /></Rod>
-            </group>
-          )),
-        )}
-      </group>
-      <group ref={yaw}>
-        <Rod at={[0, 0.4, 0]} r={0.19} h={0.12}><Red /></Rod>
-        <Rod at={[0, 0.5, 0]} r={0.14} h={0.1}><Print /></Rod>
-        <group position-y={SHOULDER}>
-          {joint(0.1, 0.27)}
-          <group ref={a1}>
-            {link(L1, 0.1)}
-            <group position-y={L1}>
-              {joint(0.085, 0.24)}
-              <group ref={a2}>
-                {link(L2, 0.075)}
-                <group position-y={L2}>
-                  {joint(0.065, 0.19)}
-                  <group ref={a3}>
-                    <group ref={roll}>
-                      <Rod at={[0, 0.09, 0]} r={0.05} h={0.1}><Print /></Rod>
-                      <Box at={[0, 0.15, 0]} size={[0.2, 0.035, 0.07]}><Dark /></Box>
-                      {[0, 1].map((i) => (
-                        <mesh key={i} ref={(el) => { jaws.current[i] = el }} position-y={0.235}>
-                          <boxGeometry args={[0.022, 0.15, 0.055]} />
-                          <Red />
-                        </mesh>
-                      ))}
-                    </group>
-                  </group>
-                </group>
-              </group>
-            </group>
-          </group>
-        </group>
-      </group>
-      {/* The commanded point, and its height above the floor. */}
-      <group ref={goal}>
-        <mesh renderOrder={4}>
-          <sphereGeometry args={[0.032, 18, 14]} />
-          <meshBasicMaterial color="#d0485a" depthTest={false} transparent />
-        </mesh>
-      </group>
-      <mesh ref={drop}>
-        <cylinderGeometry args={[0.005, 0.005, 1, 6]} />
-        <meshBasicMaterial color="#8f223a" transparent opacity={0.6} />
-      </mesh>
-    </>
-  )
-}
-
 const CAMERA: Record<string, V3> = {
   sumo: [1.55, 1.85, 4.15],
   firefighting: [0.9, 1.9, 5.7],
   firefighter: [4.05, 2.55, 3.45],
-  arm: [2.3, 1.95, 4.1],
 }
 
 export default function ProjectScene({ id, ...props }: SceneProps & ProjectSceneProps) {
   return (
-    <View {...props} fov={30} position={CAMERA[id] ?? CAMERA.arm}>
+    <View {...props} fov={30} position={CAMERA[id] ?? CAMERA.sumo}>
       <Studio />
       {id === 'sumo' && <Sumo still={props.still} />}
       {id === 'firefighting' && <Fire still={props.still} />}
       {id === 'firefighter' && <Fighter still={props.still} />}
-      {id === 'arm' && <Arm still={props.still} />}
     </View>
   )
 }
