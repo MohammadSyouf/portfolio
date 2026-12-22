@@ -1,20 +1,42 @@
 // WP-02 Systems: the skills as a system diagram. Evidence nodes (the roles and
 // projects where the CV shows each skill in use) sit on the left; the four
 // skill groups on the right. Connectors are drawn from the live layout.
-// Hover or focus any node to light up its connections.
+// Hover or focus any node to light up its connections; left alone, it steps through
+// the projects by itself while it is on screen. The board tilts into place on arrival.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { evidence, skills } from '../content'
+import { useCapabilities, useInView } from '../lib/hooks'
+import { gsap } from '../lib/scroll'
 import SectionHead from './SectionHead'
 
 type Edge = { from: string; to: string; d: string }
 type Active = { kind: 'skill' | 'ev'; id: string } | null
 
+const STEP_MS = 2600 // how long each project stays lit when the diagram plays by itself
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
+/** Position inside `root`, from layout offsets: unlike a screen box it ignores the board's tilt. */
+function place(el: HTMLElement, root: HTMLElement) {
+  let x = 0
+  let y = 0
+  for (let n: HTMLElement | null = el; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft
+    y += n.offsetTop
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight }
+}
+
 export default function Skills() {
+  const { motion } = useCapabilities()
+  const section = useRef<HTMLElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState<Edge[]>([])
-  const [active, setActive] = useState<Active>(null)
+  const [picked, setPicked] = useState<Active>(null) // by the visitor
+  const [step, setStep] = useState(0) // by the diagram itself
+  const onScreen = useInView(wrap, '-25% 0px')
+  const auto = motion && onScreen && !picked
+  const active: Active = picked ?? (auto ? { kind: 'ev', id: evidence[step].id } : null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
   const usedBy = useMemo(() => {
@@ -27,8 +49,7 @@ export default function Skills() {
   const measure = useCallback(() => {
     const root = wrap.current
     if (!root) return
-    const box = root.getBoundingClientRect()
-    setSize({ w: box.width, h: box.height })
+    setSize({ w: root.offsetWidth, h: root.offsetHeight })
     if (!window.matchMedia('(min-width: 1024px)').matches) {
       setEdges([])
       return
@@ -37,15 +58,15 @@ export default function Skills() {
     for (const e of evidence) {
       const a = root.querySelector<HTMLElement>(`[data-ev="${e.id}"]`)
       if (!a) continue
-      const ra = a.getBoundingClientRect()
-      const x1 = ra.right - box.left
-      const y1 = ra.top + ra.height / 2 - box.top
+      const ra = place(a, root)
+      const x1 = ra.x + ra.w
+      const y1 = ra.y + ra.h / 2
       for (const s of e.skills) {
         const b = root.querySelector<HTMLElement>(`[data-skill="${slug(s)}"]`)
         if (!b) continue
-        const rb = b.getBoundingClientRect()
-        const x2 = rb.left - box.left
-        const y2 = rb.top + rb.height / 2 - box.top
+        const rb = place(b, root)
+        const x2 = rb.x
+        const y2 = rb.y + rb.h / 2
         const mx = x1 + (x2 - x1) * 0.45
         out.push({ from: e.id, to: s, d: `M${x1} ${y1}C${mx} ${y1},${mx} ${y2},${x2} ${y2}` })
       }
@@ -63,6 +84,25 @@ export default function Skills() {
     return () => ro.disconnect()
   }, [measure])
 
+  useEffect(() => {
+    if (!auto) return
+    const t = window.setInterval(() => setStep((n) => (n + 1) % evidence.length), STEP_MS)
+    return () => window.clearInterval(t)
+  }, [auto])
+
+  // The board swings up to face the reader as the section arrives.
+  useLayoutEffect(() => {
+    if (!motion || !wrap.current) return
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        wrap.current,
+        { rotateX: 26, y: 70, transformPerspective: 1400, transformOrigin: '50% 0%' },
+        { rotateX: 0, y: 0, ease: 'none', scrollTrigger: { trigger: section.current, start: 'top 75%', end: 'top 5%', scrub: 0.5 } },
+      )
+    }, section)
+    return () => ctx.revert()
+  }, [motion])
+
   const isLit = (ev: string, skill: string) =>
     active !== null && ((active.kind === 'ev' && active.id === ev) || (active.kind === 'skill' && active.id === skill))
   const evLit = (id: string) =>
@@ -75,19 +115,19 @@ export default function Skills() {
         : false
 
   const hover = (a: Active) => ({
-    onPointerEnter: () => setActive(a),
-    onPointerLeave: () => setActive(null),
-    onFocus: () => setActive(a),
-    onBlur: () => setActive(null),
+    onPointerEnter: () => setPicked(a),
+    onPointerLeave: () => setPicked(null),
+    onFocus: () => setPicked(a),
+    onBlur: () => setPicked(null),
   })
 
   return (
-    <section id="skills" aria-labelledby="skills-h" className="relative px-6 py-24 sm:px-10 lg:py-32 lg:pl-28">
+    <section ref={section} id="skills" aria-labelledby="skills-h" className="dark-zone relative overflow-hidden bg-ink px-6 text-cloud-50 py-24 sm:px-10 lg:py-32 lg:pl-28">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-end justify-between gap-6">
-          <SectionHead n={2} id="skills" title="Systems" kicker="skills, and where they were used" />
+          <SectionHead n={2} id="skills" title="Systems" kicker="skills, and where they were used" dark />
         </div>
-        <p className="mt-6 max-w-[60ch] text-[1.05rem] leading-snug text-heather-800">
+        <p className="mt-6 max-w-[60ch] text-[1.05rem] leading-snug text-sky-200">
           Hover or focus a project to see the skills it used, or a skill to see where it was used.
         </p>
 
@@ -97,22 +137,35 @@ export default function Skills() {
             {edges.map((e) => {
               const lit = isLit(e.from, e.to)
               return (
-                <path
-                  key={e.from + e.to}
-                  d={e.d}
-                  fill="none"
-                  stroke={lit ? 'var(--color-signal)' : 'var(--color-storm-400)'}
-                  strokeWidth={lit ? 1.6 : 1}
-                  strokeOpacity={active && !lit ? 0.18 : lit ? 1 : 0.55}
-                  className="transition-[stroke-opacity] duration-200"
-                />
+                <g key={e.from + e.to}>
+                  <path
+                    d={e.d}
+                    fill="none"
+                    stroke={lit ? 'var(--color-signal-lift)' : 'var(--color-heather-600)'}
+                    strokeWidth={lit ? 1.6 : 1}
+                    strokeOpacity={active && !lit ? 0.3 : lit ? 0.85 : 0.6}
+                    className="transition-[stroke-opacity] duration-300"
+                  />
+                  {lit && motion && (
+                    <path
+                      d={e.d}
+                      pathLength={100}
+                      fill="none"
+                      stroke="var(--color-cloud-50)"
+                      strokeWidth={2.6}
+                      strokeLinecap="round"
+                      strokeDasharray="3 97"
+                      style={{ animation: 'signal-run 1.3s linear infinite' }}
+                    />
+                  )}
+                </g>
               )
             })}
           </svg>
 
           {/* Evidence */}
           <div>
-            <h3 className="readout border-b border-storm-400 pb-2 text-heather-800">Used in</h3>
+            <h3 className="readout border-b border-heather-600 pb-2 text-storm-400">Used in</h3>
             <ul className="mt-4 flex flex-wrap gap-2 lg:flex-col lg:gap-3">
               {evidence.map((e) => (
                 <li key={e.id}>
@@ -122,7 +175,7 @@ export default function Skills() {
                     {...hover({ kind: 'ev', id: e.id })}
                     aria-describedby={`ev-${e.id}`}
                     className={`readout relative z-10 rounded-sm border px-3 py-2 text-left transition-colors ${
-                      evLit(e.id) ? 'border-signal bg-signal text-cloud-50' : 'border-ink bg-cloud-50 text-ink'
+                      evLit(e.id) ? 'border-signal-lift bg-signal text-cloud-50' : 'border-storm-400 bg-ink text-cloud-50'
                     }`}
                   >
                     {e.label}
@@ -139,7 +192,7 @@ export default function Skills() {
           <div className="grid gap-10 sm:grid-cols-2">
             {Object.entries(skills).map(([group, items]) => (
               <div key={group}>
-                <h3 className="readout border-b border-storm-400 pb-2 text-heather-800">{group}</h3>
+                <h3 className="readout border-b border-heather-600 pb-2 text-storm-400">{group}</h3>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {items.map((s) => {
                     const where = usedBy.get(s)
@@ -152,10 +205,10 @@ export default function Skills() {
                           aria-describedby={where ? `sk-${slug(s)}` : undefined}
                           className={`relative z-10 rounded-full border px-3 py-1 text-[0.95rem] transition-colors ${
                             skillLit(s)
-                              ? 'border-signal bg-signal text-cloud-50'
+                              ? 'border-signal-lift bg-signal text-cloud-50'
                               : where
-                                ? 'border-ink bg-cloud-50 text-ink'
-                                : 'border-storm-400 bg-cloud-50 text-heather-800'
+                                ? 'border-storm-400 bg-ink text-cloud-50'
+                                : 'border-heather-800 bg-ink text-storm-400'
                           }`}
                         >
                           {s}

@@ -20,14 +20,16 @@ export function useInView(ref: RefObject<Element | null>, rootMargin = '0px', on
   return inView
 }
 
-export type Capabilities = { motion: boolean; webgl3d: boolean; mobile: boolean }
+/** `webgl3d` is the heavy desktop 3D; `webgl` alone is enough for the small section scenes. */
+export type Capabilities = { motion: boolean; webgl: boolean; webgl3d: boolean; mobile: boolean }
 
 /** Read once on mount: what this visitor's device gets. */
 export function useCapabilities(): Capabilities {
   const [caps] = useState<Capabilities>(() => {
     const motion = !prefersReducedMotion()
     const mobile = isMobileLike()
-    return { motion, mobile, webgl3d: hasWebGL() && !mobile }
+    const webgl = hasWebGL()
+    return { motion, mobile, webgl, webgl3d: webgl && !mobile }
   })
   return caps
 }

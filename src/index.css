@@ -152,3 +152,30 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* About: the hero's sky carries on over the flight, and clears into the page. */
+.about-sky {
+  background: linear-gradient(to bottom, var(--color-cloud-50) 0, var(--color-sky-200) 26%, var(--color-cloud-50) 88%);
+}
+/* The text has the left of the section; the flight fades out under it. */
+.about-flight {
+  mask-image: linear-gradient(to right, transparent 42%, #000 70%);
+}
+
+/* The stage behind a project model: a pool of light, so pale parts stand out. */
+.project-stage {
+  background: radial-gradient(closest-side, rgb(141 148 167 / 0.42), transparent);
+}
+.quad-stage {
+  background: radial-gradient(closest-side, rgb(103 105 125 / 0.42), transparent);
+}
+
+/* Systems: a signal runs along a lit connector. */
+@keyframes signal-run {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

@@ -28,6 +28,15 @@ export const about = [
   'Now I am building ResilientNav, an SDK, simulator and configurator for GPS and GPS-denied resilient navigation.',
 ] as const
 
+// One caption per About line, for the 3D flight drawn beside it.
+export const aboutScenes = [
+  'Position and attitude, solved in flight',
+  'Grey: raw GPS fixes. Red: the fused track',
+  'One track, held over a long flight',
+  'No GPS: the camera matches the ground below',
+  'The shell is the uncertainty: it grows until the next fix',
+] as const
+
 export type ExperienceItem = { name: string | null; points: readonly string[] }
 export type Photo = { src: string; alt: string; caption: string; width: number; height: number }
 export type Role = {
@@ -289,6 +298,8 @@ export type Project = {
   demoNote?: string
   result?: string | null
   photo?: Photo
+  /** Caption of the project's 3D illustration (src/scenes/ProjectScene.tsx, by id). */
+  scene?: { caption: string; hint: string }
   links: readonly Link[]
 }
 
@@ -372,6 +383,7 @@ export const projects: readonly Project[] = [
     summary:
       'Autonomous SUMO robot with real-time object tracking on an NVIDIA Jetson Nano, in a 3D-printed chassis with two-axis camera motion.',
     result: 'Third Place, Best Design Award: Jordan National Sumo Contest.',
+    scene: { caption: 'Modelled from photos of the robot, approximate', hint: 'Move the opponent: the camera tracks it' },
     photo: {
       src: 'photos/sumo-award',
       alt: 'Two team members in white contest T-shirts in front of an Al Hussein Technical University banner, one holding a small trophy and both holding a large cheque for the 3rd Place Design Award at the Sumo Contest 2023.',
@@ -388,6 +400,17 @@ export const projects: readonly Project[] = [
     summary:
       'Funded drone project that deploys fire-extinguisher balls over a horizontal distance, so the operator can stay at a safe stand-off.',
     result: '1st Place, Best Design Award: Faculty of Engineering Robotics Challenge.',
+    scene: { caption: 'Illustration, not the original aircraft', hint: 'Release, arc, impact' },
+    links: [],
+  },
+  {
+    // From the team's CAD drawing and Mohammad's own description: dates, role and result are not supplied yet.
+    id: 'firefighter',
+    name: 'JUST Fighters Firefighter Robot',
+    summary:
+      'Four-wheeled firefighter robot with a lightweight truss arm on a turntable. Geared servos drive the elbow and a toothed, two-jaw scoop. It is driven by a wearable glove: an IMU and potentiometers read the hand, and a pair of nRF radio modules carries its movements to the robot.',
+    result: null,
+    scene: { caption: 'Robot modelled from its CAD drawing; glove illustrated', hint: 'Move across it: the glove leads, the robot follows' },
     links: [],
   },
   {
@@ -397,6 +420,7 @@ export const projects: readonly Project[] = [
     summary:
       '3D-printed six-axis arm on a mobile vehicle, driven by a wearable glove that maps tilt angles (α, β, γ) to X, Y, Z.',
     result: '1st Place, Princess Sumaya University for Technology robotics competition.',
+    scene: { caption: 'Illustration, not the original arm', hint: 'Move across it to lead the gripper' },
     links: [],
   },
 ]

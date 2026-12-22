@@ -1,16 +1,35 @@
 // WP-04 · 03+: the other projects as an editorial log, not a card grid. Each
-// entry is a numbered waypoint with alternating alignment along a thin line.
-import { useLayoutEffect, useRef } from 'react'
-import { projects } from '../content'
+// entry is a numbered waypoint with alternating alignment along a thin line, and
+// a small working model of the idea stands on its open side.
+import { lazy, useLayoutEffect, useMemo, useRef } from 'react'
+import { projects, type Project } from '../content'
 import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
+import Stage from '../scenes/Stage'
+
+const ProjectScene = lazy(() => import('../scenes/ProjectScene'))
 
 const rest = projects.filter((p) => !p.feature)
 
 function fmt(ym: string) {
   const [y, m] = ym.split('-')
   return `${new Date(Number(y), Number(m) - 1).toLocaleString('en', { month: 'short' })} ${y}`
+}
+
+function Model({ id, scene }: { id: string; scene: NonNullable<Project['scene']> }) {
+  const { motion, webgl } = useCapabilities()
+  const sceneProps = useMemo(() => ({ id }), [id])
+  if (!webgl) return null
+  return (
+    <figure>
+      <Stage scene={ProjectScene} sceneProps={sceneProps} className="project-stage relative aspect-[5/4] w-full" />
+      <figcaption className="readout mt-2 text-heather-800">
+        {motion && <span className="block text-ink">{scene.hint}</span>}
+        {scene.caption}
+      </figcaption>
+    </figure>
+  )
 }
 
 export default function ProjectList() {
@@ -24,7 +43,10 @@ export default function ProjectList() {
         gsap.from(el, {
           opacity: 0,
           y: 30,
-          duration: 0.8,
+          rotateX: -12,
+          transformPerspective: 1100,
+          transformOrigin: '50% 0%',
+          duration: 0.9,
           ease: 'power2.out',
           scrollTrigger: { trigger: el, start: 'top 85%' },
         })
@@ -42,9 +64,9 @@ export default function ProjectList() {
             <li
               key={p.id}
               data-proj
-              className={`grid gap-4 border-b border-storm-400/60 py-12 md:grid-cols-12 md:gap-8 ${i % 2 ? 'md:text-right' : ''}`}
+              className={`grid gap-4 border-b border-storm-400/60 py-14 md:grid-cols-12 md:items-center md:gap-8`}
             >
-              <div className={`md:col-span-3 ${i % 2 ? 'md:order-2' : ''}`}>
+              <div className="md:col-span-2 md:self-start">
                 <p className="font-mono text-[clamp(2.4rem,5vw,4rem)] leading-none text-heather-600" aria-hidden="true">
                   {String(i + 3).padStart(2, '0')}
                 </p>
@@ -54,17 +76,17 @@ export default function ProjectList() {
                   </p>
                 )}
               </div>
-              <div className={`md:col-span-9 ${i % 2 ? 'md:order-1' : ''}`}>
+              <div className={`md:col-span-5 md:self-start ${i % 2 ? 'md:order-3' : ''}`}>
                 <h3 className="text-[clamp(1.8rem,3vw,2.6rem)] leading-tight">{p.name}</h3>
-                <p className={`mt-3 max-w-[60ch] text-[1.1rem] leading-snug ${i % 2 ? 'md:ml-auto' : ''}`}>{p.summary}</p>
+                <p className="mt-3 max-w-[60ch] text-[1.1rem] leading-snug">{p.summary}</p>
                 {p.result && (
                   <p className="readout mt-4 inline-flex items-center gap-2 text-ink">
-                    <span aria-hidden="true" className="size-[7px] rounded-full bg-signal" />
+                    <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-signal" />
                     {p.result}
                   </p>
                 )}
                 {p.photo && (
-                  <figure className={`mt-8 w-full max-w-[17rem] -rotate-1 ${i % 2 ? 'md:ml-auto md:rotate-1' : ''}`}>
+                  <figure className="mt-8 w-full max-w-[17rem] -rotate-1">
                     <img
                       src={asset(`${p.photo.src}-480.webp`)}
                       srcSet={`${asset(`${p.photo.src}-480.webp`)} 480w, ${asset(`${p.photo.src}.webp`)} ${p.photo.width}w`}
@@ -84,7 +106,7 @@ export default function ProjectList() {
                   </figure>
                 )}
                 {p.links.length > 0 && (
-                  <ul className={`mt-4 flex gap-4 ${i % 2 ? 'md:justify-end' : ''}`}>
+                  <ul className="mt-4 flex gap-4">
                     {p.links.map((l) => (
                       <li key={l.href}>
                         <a className="readout underline underline-offset-4" href={l.href}>
@@ -95,6 +117,11 @@ export default function ProjectList() {
                   </ul>
                 )}
               </div>
+              {p.scene && (
+                <div className="md:order-2 md:col-span-5">
+                  <Model id={p.id} scene={p.scene} />
+                </div>
+              )}
             </li>
           ))}
         </ol>

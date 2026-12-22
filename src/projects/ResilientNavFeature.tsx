@@ -20,9 +20,11 @@ export default function ResilientNavFeature() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         sheet.current,
-        { clipPath: 'inset(0 100% 0 0)' },
+        { clipPath: 'inset(0 100% 0 0)', rotateX: 24, scale: 0.94, transformPerspective: 1500, transformOrigin: '50% 100%' },
         {
           clipPath: 'inset(0 0% 0 0)',
+          rotateX: 0,
+          scale: 1,
           ease: 'none',
           scrollTrigger: { trigger: root.current, start: 'top 75%', end: 'top 15%', scrub: 0.5 },
         },

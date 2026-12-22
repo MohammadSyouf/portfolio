@@ -119,14 +119,14 @@ function Model({ progress, labels, leaders, hotspots, selected, hint, onReady }:
   )
 
   const from = useMemo(() => new THREE.Vector3(-0.3, -0.12, 1.32), []) // low, near the photo's view
-  const to = useMemo(() => new THREE.Vector3(1.32, 1.04, 1.36), []) // 3/4 from above, room for the exploded parts
+  const to = useMemo(() => new THREE.Vector3(0.62, 0.98, 1.72), []) // 3/4 from above, between two arms so all four read
   const tmp = useMemo(() => new THREE.Vector3(), [])
   const look = useMemo(() => new THREE.Vector3(0, 0.0, 0), [])
   const right = useMemo(() => new THREE.Vector3(), [])
   const sph = useMemo(() => new THREE.Spherical(), [])
   const nodePos = useMemo(() => new THREE.Vector3(), [])
   const box = useMemo(() => new THREE.Box3(), [])
-  const view = useMemo(() => ({ az: 0, el: 0, tAz: 0, tEl: 0, sel: 0, last: -1, dim: [] as number[], dragging: false, x: 0, y: 0 }), [])
+  const view = useMemo(() => ({ az: 0, el: 0, tAz: 0, tEl: 0, sel: 0, last: -1, spin: 1, dim: [] as number[], dragging: false, x: 0, y: 0 }), [])
 
   // Drag to turn the model during the hold. Vertical scrolling still works on touch (pan-y).
   useEffect(() => {
@@ -167,7 +167,7 @@ function Model({ progress, labels, leaders, hotspots, selected, hint, onReady }:
     }
   }, [gl, progress, view])
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const p = progress.current ?? 0
     const ph = phases(p)
     const t = state.clock.elapsedTime
@@ -183,6 +183,7 @@ function Model({ progress, labels, leaders, hotspots, selected, hint, onReady }:
     view.az += (view.tAz - view.az) * 0.12
     view.el += (view.tEl - view.el) * 0.12
     tmp.copy(from).lerp(to, ph.turn)
+    tmp.multiplyScalar(1 - 0.2 * ph.turn * (1 - ph.explode)) // closer once it is whole again
     tmp.applyAxisAngle(THREE.Object3D.DEFAULT_UP, orbit)
     if (Math.abs(view.az) + Math.abs(view.el) > 1e-4) {
       sph.setFromVector3(tmp)
@@ -216,6 +217,13 @@ function Model({ progress, labels, leaders, hotspots, selected, hint, onReady }:
     for (const part of parts) {
       for (const n of part.nodes) n.obj.position.copy(n.base).addScaledVector(n.off, ph.explode)
     }
+    // The rotors turn while the drone is whole, neighbours in opposite directions, and spin
+    // down as it comes apart. They also stop while the visitor inspects it.
+    view.spin += ((1 - ph.explode) * (1 - ph.ui) - view.spin) * 0.06
+    parts[0].nodes.forEach((n, i) => {
+      // oxlint-disable-next-line react/immutability -- per-frame three.js transforms
+      n.obj.rotation.y += (i === 0 || i === 3 ? 1 : -1) * view.spin * Math.min(delta, 0.05) * 26
+    })
 
     // Labels: a column on the right, ordered by height, each with a leader line
     // to its part. For symmetric groups the anchor is the right-most node.

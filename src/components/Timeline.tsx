@@ -68,7 +68,10 @@ export default function Timeline() {
         gsap.from(el, {
           opacity: 0,
           y: 24,
-          duration: 0.7,
+          rotateX: -14,
+          transformPerspective: 1100,
+          transformOrigin: '50% 0%',
+          duration: 0.8,
           ease: 'power2.out',
           scrollTrigger: { trigger: el, start: 'top 82%', toggleActions: 'play none none none' },
         })

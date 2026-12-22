@@ -1,12 +1,12 @@
 // Lets a visitor whose system asks for reduced motion opt in to the animated
 // version, or opt back out. Shown only when the system setting is on, or when
-// they already chose. The choice is kept in this browser (localStorage).
+// they already chose; with `always` (the footer) everyone gets the switch. The choice is kept in this browser (localStorage).
 import { motionChoice, prefersReducedMotion, setMotionChoice, systemReducesMotion } from '../lib/env'
 
-export default function MotionToggle({ className = '' }: { className?: string }) {
+export default function MotionToggle({ className = '', always, dark }: { className?: string; always?: boolean; dark?: boolean }) {
   const system = systemReducesMotion()
   const choice = motionChoice()
-  if (!system && !choice) return null
+  if (!always && !system && !choice) return null
   const reduced = prefersReducedMotion()
 
   const flip = () => {
@@ -20,9 +20,9 @@ export default function MotionToggle({ className = '' }: { className?: string })
     <button
       type="button"
       onClick={flip}
-      className={`readout text-left text-ink underline decoration-storm-400 underline-offset-4 hover:decoration-signal ${className}`}
+      className={`readout text-left underline decoration-storm-400 underline-offset-4 ${dark ? 'text-storm-400 hover:text-cloud-50' : 'text-ink hover:decoration-signal'} ${className}`}
     >
-      {reduced ? 'Animations are off (your system setting). Turn them on' : 'Animations are on. Turn them off'}
+      {reduced ? (system ? 'Animations are off (your system setting). Turn them on' : 'Animations are off. Turn them on') : 'Animations are on. Turn them off'}
     </button>
   )
 }

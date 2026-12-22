@@ -23,8 +23,8 @@ export default function WaypointRail({ sections }: { sections: boolean }) {
     <nav aria-label="Sections" className="fixed top-1/2 left-6 z-40 hidden -translate-y-1/2 lg:block">
       <ol className="relative flex flex-col gap-5 before:absolute before:top-1 before:bottom-1 before:left-[5px] before:w-px before:bg-storm-400">
         {waypoints.map((w, i) => {
-          // The contact section is dark: lighten the numbers there.
-          const dark = current === 'contact'
+          // Systems and Contact are dark: lighten the numbers there.
+          const dark = current === 'contact' || current === 'skills'
           const on = w.id === current
           return (
             <li key={w.id}>

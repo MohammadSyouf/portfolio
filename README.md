@@ -38,9 +38,10 @@ src/
   hero/                 hero: layout, WebGL scene, CSS fallback, flight path
   components/           waypoint rail and sections (about, skills, timeline, contact)
   projects/             project features: the 3D quadcopter, typed demo, list
+  scenes/               3D section scenes: About flight, project models, contact globe
   lib/scroll.ts         the one scroll system (Lenis driven by GSAP's ticker)
   lib/env.ts            WebGL, mobile and reduced-motion checks
-  generated/            written by tools/make_layers.py
+  generated/            written by tools/make_layers.py and tools/make_land.mjs
 public/hero/            layer images from the asset pipeline
 public/brand/           the ResilientNav mark (the project's own logo)
 public/models/          .glb models from sculpt/ (meshopt-compressed)
@@ -63,6 +64,29 @@ tools/                  offline asset pipeline (Python); see tools/README.md
   layers as images, with light pointer or scroll parallax (none under reduced
   motion). If the WebGL scene does not load within 4.5 s, or loses its
   context, the hero switches to this version.
+
+## The section scenes
+
+Each scene in `src/scenes/` is a lazy chunk inside `Stage.tsx`, which mounts it
+near the viewport, stops rendering while it is off-screen, and drops it (with its
+WebGL context) when it is far away. All of them are drawn in code; there are no
+model files.
+
+- **About** (`FlightScene.tsx`, desktop only): a fixed-wing aircraft over generated
+  terrain. Each line of the text changes the drawing: body axes, GPS fixes and the
+  fused track, a long flight, the camera's ground footprint, the uncertainty shell.
+- **Projects 03 to 06** (`ProjectScene.tsx`): the SUMO robot tracks its opponent,
+  the multirotor throws an extinguisher ball, and the arm follows the pointer with
+  inverse kinematics. The SUMO robot (`SumoRobot.tsx`) is modelled from photographs
+  of the real one and the firefighter robot (`FirefighterRobot.tsx`) from its CAD
+  drawing, both by eye. Its control glove (`ControlGlove.tsx`) leads it over a drawn
+  radio link; the glove is illustrated from a description. The other two are illustrations. The page labels each.
+- **Contact** (`GlobeScene.tsx`): 24 satellites on six planes, with a link from
+  Amman to each one above its horizon. The land points come from
+  `tools/make_land.mjs` (Natural Earth outlines, public domain).
+
+With reduced motion the project models and the globe are still frames and the About
+flight is not loaded. A switch in the footer turns all animation off or on.
 
 ## Asset pipeline
 

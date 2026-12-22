@@ -1,14 +1,46 @@
 // WP-05 Contact: the trajectory ends in a lock-on. When the section arrives a
-// reticle closes in and locks, the readout types "Signal acquired", and the
-// links sit on magnetic buttons (fine pointers only; off with reduced motion).
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+// globe turns to Amman, the satellites above it link up one by one, the readout
+// types "Signal acquired", and the links sit on magnetic buttons (fine pointers only; off with reduced motion).
+import { lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { person } from '../content'
 import { useCapabilities, useInView } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
+import Stage from '../scenes/Stage'
+import MotionToggle from './MotionToggle'
 import SectionHead from './SectionHead'
+
+const GlobeScene = lazy(() => import('../scenes/GlobeScene'))
+const NONE = {}
 
 const STATUS = 'Signal acquired'
 const YEAR = new Date().getFullYear()
+
+// Without WebGL: a plain lock-on mark.
+const RETICLE = (
+  <svg viewBox="-100 -100 200 218" className="mx-auto w-56 lg:w-80" aria-hidden="true">
+    <circle r="78" fill="none" stroke="var(--color-storm-400)" strokeWidth="1" strokeDasharray="2 6" />
+    <circle r="52" fill="none" stroke="var(--color-cloud-50)" strokeWidth="1.2" />
+    {[0, 90, 180, 270].map((a) => (
+      <line
+        key={a}
+        x1="0"
+        y1="-96"
+        x2="0"
+        y2="-62"
+        stroke="var(--color-cloud-50)"
+        strokeWidth="1.4"
+        transform={`rotate(${a})`}
+      />
+    ))}
+    <g>
+      <circle r="7" fill="var(--color-signal-lift)" />
+      <circle r="16" fill="none" stroke="var(--color-signal-lift)" strokeWidth="1.2" />
+    </g>
+    <text y="112" textAnchor="middle" className="fill-storm-400 font-mono text-[7px] tracking-[0.2em]">
+      {person.coords.lat.toFixed(2)}°N {person.coords.lon.toFixed(2)}°E
+    </text>
+  </svg>
+)
 
 function Magnetic({ children, enabled }: { children: ReactNode; enabled: boolean }) {
   const el = useRef<HTMLSpanElement>(null)
@@ -46,29 +78,16 @@ function Magnetic({ children, enabled }: { children: ReactNode; enabled: boolean
 }
 
 export default function Contact() {
-  const { motion } = useCapabilities()
+  const { motion, webgl } = useCapabilities()
   const root = useRef<HTMLElement>(null)
-  const reticle = useRef<SVGSVGElement>(null)
   const seen = useInView(root, '0px 0px -35% 0px', true)
   const [typed, setTyped] = useState(motion ? 0 : STATUS.length)
   const [copied, setCopied] = useState(false)
 
-  // Reticle: closes in, turns, and locks.
-  useLayoutEffect(() => {
-    if (!motion || !seen || !reticle.current) return
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline()
-      tl.fromTo(reticle.current, { scale: 1.9, rotate: -50, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 1.3, ease: 'expo.out' })
-        .fromTo('[data-tick]', { attr: { 'stroke-dashoffset': 18 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.5, stagger: 0.06 }, '-=0.6')
-        .fromTo('[data-lock]', { opacity: 0, scale: 0.4, svgOrigin: '0 0' }, { opacity: 1, scale: 1, svgOrigin: '0 0', duration: 0.25, ease: 'back.out(3)' })
-    }, root)
-    return () => ctx.revert()
-  }, [motion, seen])
-
   // Status readout types out after the lock.
   useEffect(() => {
     if (!motion || !seen || typed >= STATUS.length) return
-    const t = window.setTimeout(() => setTyped((n) => n + 1), typed === 0 ? 1500 : 55)
+    const t = window.setTimeout(() => setTyped((n) => n + 1), typed === 0 ? 2600 : 55)
     return () => window.clearTimeout(t)
   }, [motion, seen, typed])
 
@@ -92,7 +111,7 @@ export default function Contact() {
       aria-labelledby="contact-h"
       className="dark-zone relative overflow-hidden bg-ink px-6 pt-28 pb-16 text-cloud-50 sm:px-10 lg:pl-28"
     >
-      <div className="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
+      <div className="mx-auto grid max-w-6xl gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-8">
         <div>
           <SectionHead n={5} id="contact" title="Let's talk" dark />
           <p className="readout mt-6 h-5 text-signal-soft" aria-live="polite">
@@ -137,39 +156,24 @@ export default function Contact() {
           </p>
         </div>
 
-        {/* Reticle */}
-        <svg ref={reticle} viewBox="-100 -100 200 218" className="mx-auto w-56 lg:w-full" aria-hidden="true" style={{ opacity: motion ? 0 : 1 }}>
-          <circle r="78" fill="none" stroke="var(--color-storm-400)" strokeWidth="1" strokeDasharray="2 6" />
-          <circle r="52" fill="none" stroke="var(--color-cloud-50)" strokeWidth="1.2" />
-          {[0, 90, 180, 270].map((a) => (
-            <line
-              key={a}
-              data-tick
-              x1="0"
-              y1="-96"
-              x2="0"
-              y2="-62"
-              stroke="var(--color-cloud-50)"
-              strokeWidth="1.4"
-              strokeDasharray="18"
-              strokeDashoffset={motion ? 18 : 0}
-              transform={`rotate(${a})`}
-            />
-          ))}
-          <g data-lock style={{ opacity: motion ? 0 : 1 }}>
-            <circle r="7" fill="var(--color-signal-lift)" />
-            <circle r="16" fill="none" stroke="var(--color-signal-lift)" strokeWidth="1.2" />
-          </g>
-          <text y="112" textAnchor="middle" className="fill-storm-400 font-mono text-[7px] tracking-[0.2em]">
-            {person.coords.lat.toFixed(2)}°N {person.coords.lon.toFixed(2)}°E
-          </text>
-        </svg>
+        {webgl ? (
+          <figure>
+            <Stage scene={GlobeScene} sceneProps={NONE} className="relative mx-auto aspect-square w-full max-w-[38rem]" fallback={RETICLE} />
+            <figcaption className="readout mt-4 text-center text-storm-400">
+              Navigation satellites above {person.coords.label} · {person.coords.lat.toFixed(2)}°N {person.coords.lon.toFixed(2)}°E
+              <span className="block">Illustration, not to scale</span>
+            </figcaption>
+          </figure>
+        ) : (
+          RETICLE
+        )}
       </div>
 
       <footer className="mx-auto mt-28 flex max-w-6xl flex-wrap justify-between gap-4 border-t border-charcoal-900 pt-6">
         <p className="readout text-storm-400">
           © {YEAR} {person.name} · {person.location}
         </p>
+        <MotionToggle always dark />
         <p className="readout text-storm-400">End of log</p>
       </footer>
     </section>
