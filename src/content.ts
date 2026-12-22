@@ -71,7 +71,7 @@ export const experience: readonly Role[] = [
     role: 'VLSI Engineer',
     org: 'Al Hussein Technical University (HTU)',
     place: 'Amman, Jordan',
-    start: null,
+    start: '2026-12',
     end: null,
     items: [
       {
