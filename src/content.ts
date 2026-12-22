@@ -48,7 +48,7 @@ export type ExperienceItem = {
   name: string | null
   points: readonly string[]
   /** The 3D model shown beside the item (src/scenes/MarsnavScene.tsx). */
-  model?: { id: 'marsnav'; name: string; caption: string; hint: string }
+  model?: { id: 'marsnav'; name: string; hint: string }
 }
 export type Photo = { src: string; alt: string; caption: string; width: number; height: number }
 export type Role = {
@@ -77,7 +77,7 @@ export const experience: readonly Role[] = [
           'Integrated UART, SPI and I2C sensors; validated over 20+ hours of real fixed-wing flight.',
           'Commercially deployed as a MARS Robotics product.',
         ],
-        model: { id: 'marsnav', name: 'MARSNAV GNSS/INS 100', caption: 'Modelled from a picture of the product, approximate', hint: 'Move across it: it reads its own attitude' },
+        model: { id: 'marsnav', name: 'MARSNAV GNSS/INS 100', hint: 'Move across it: it reads its own attitude' },
       },
       {
         name: 'Visual Positioning System (GPS-denied)',
@@ -221,14 +221,15 @@ export const evidence: readonly { id: string; label: string; skills: readonly st
       'Interrupts, timers, DMA, PWM, ADC, GPIO',
       'UART, SPI, I2C, CAN, USB',
       'Sensor integration',
+      'SIL / HIL / PIL testing',
     ],
   },
   {
     id: 'vps',
     label: 'Visual Positioning System',
-    skills: ['Visual positioning / GPS-denied navigation', 'Computer vision', 'NVIDIA Jetson'],
+    skills: ['Visual positioning / GPS-denied navigation', 'Computer vision', 'Image processing', 'NVIDIA Jetson', 'SIL / HIL / PIL testing'],
   },
-  { id: 'ahrs', label: '7-state AHRS', skills: ['AHRS', 'KF / EKF / ESKF / MSCKF', 'State estimation'] },
+  { id: 'ahrs', label: '7-state AHRS', skills: ['AHRS', 'KF / EKF / ESKF / MSCKF', 'State estimation', 'SIL / HIL / PIL testing'] },
   { id: 'llm', label: 'LLM-Guided UAV', skills: ['UAV development (PX4)', 'NVIDIA Jetson', 'UART, SPI, I2C, CAN, USB'] },
   {
     id: 'resilientnav',

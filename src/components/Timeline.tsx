@@ -198,7 +198,7 @@ function Model({ model }: { model: NonNullable<ExperienceItem['model']> }) {
           ))}
         </span>
         {motion && <span className="mt-2 block text-ink">{model.hint}</span>}
-        {model.name} · {model.caption}
+        {model.name}
       </figcaption>
     </figure>
   )

@@ -160,7 +160,7 @@ export default function Contact() {
             <Stage scene={GlobeScene} sceneProps={NONE} className="relative mx-auto aspect-square w-full max-w-[38rem]" fallback={RETICLE} />
             <figcaption className="readout mt-4 text-center text-storm-400">
               Navigation satellites above {person.coords.label} · {person.coords.lat.toFixed(2)}°N {person.coords.lon.toFixed(2)}°E
-              <span className="block">Illustration, not to scale</span>
+              <span className="block">Illustration</span>
             </figcaption>
           </figure>
         ) : (
