@@ -6,7 +6,6 @@ import { person } from '../content'
 import { useCapabilities, useInView } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 import Stage from '../scenes/Stage'
-import MotionToggle from './MotionToggle'
 import SectionHead from './SectionHead'
 
 const GlobeScene = lazy(() => import('../scenes/GlobeScene'))
@@ -173,7 +172,6 @@ export default function Contact() {
         <p className="readout text-storm-400">
           © {YEAR} {person.name} · {person.location}
         </p>
-        <MotionToggle always dark />
         <p className="readout text-storm-400">End of log</p>
       </footer>
     </section>
