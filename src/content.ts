@@ -73,7 +73,12 @@ export const experience: readonly Role[] = [
     place: 'Amman, Jordan',
     start: null,
     end: null,
-    items: [],
+    items: [
+      {
+        name: null,
+        points: ['In training to work on OSRV, a new RISC-V processor developed by Orion VLSI Technologies.'],
+      },
+    ],
   },
   {
     role: 'R&D Navigation & Embedded Engineer',
