@@ -105,27 +105,31 @@ export default function Timeline() {
               <li key={r.role + r.org} data-wp className={`relative ${r.photo ? 'lg:pr-[24.5rem]' : ''}`}>
                 <Marker />
                 <p className="readout text-heather-800">
-                  {fmt(r.start)} – {fmt(r.end)} · {months(r.start, r.end)} months · {r.place}
+                  {r.start && `${fmt(r.start)} – `}
+                  {r.end ? fmt(r.end) : 'Present'}
+                  {r.start && r.end && ` · ${months(r.start, r.end)} months`} · {r.place}
                 </p>
                 <h3 className="mt-2 text-[clamp(1.6rem,2.6vw,2.1rem)] leading-tight">{r.role}</h3>
                 <p className="mt-1 text-xl italic text-heather-800">{r.org}</p>
-                <div className={r.items.length > 1 ? 'mt-6 grid gap-8 md:grid-cols-2' : 'mt-4'}>
-                  {r.items.map((it, i) => (
-                    <div key={i} className={`${r.items.length > 1 && i === 0 ? 'md:col-span-2' : ''} ${it.model ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
-                      <div>
-                        {it.name && <h4 className="readout text-ink">{it.name}</h4>}
-                        <ul className="mt-2 max-w-[62ch] space-y-1.5 text-[1.05rem] leading-snug">
-                          {it.points.map((p) => (
-                            <li key={p} className="relative pl-4 before:absolute before:top-[0.6em] before:left-0 before:h-px before:w-2 before:bg-storm-400">
-                              {p}
-                            </li>
-                          ))}
-                        </ul>
+                {r.items.length > 0 && (
+                  <div className={r.items.length > 1 ? 'mt-6 grid gap-8 md:grid-cols-2' : 'mt-4'}>
+                    {r.items.map((it, i) => (
+                      <div key={i} className={`${r.items.length > 1 && i === 0 ? 'md:col-span-2' : ''} ${it.model ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
+                        <div>
+                          {it.name && <h4 className="readout text-ink">{it.name}</h4>}
+                          <ul className="mt-2 max-w-[62ch] space-y-1.5 text-[1.05rem] leading-snug">
+                            {it.points.map((p) => (
+                              <li key={p} className="relative pl-4 before:absolute before:top-[0.6em] before:left-0 before:h-px before:w-2 before:bg-storm-400">
+                                {p}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        {it.model && <Model model={it.model} />}
                       </div>
-                      {it.model && <Model model={it.model} />}
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
                 {r.photo && (
                   // The photo stands in front of the entry, on its right (below it on small screens).
                   <figure className="mt-6 lg:absolute lg:top-0 lg:right-0 lg:z-10 lg:mt-0 lg:w-[22rem] lg:rotate-[1.5deg]">

@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- The CV behind public/Mohammad_Al-Syouf_CV.pdf. To update it: edit this file, open it in
+     Chrome, print to PDF (A4, margins "Default", no headers and footers) and save it there.
+     It is public, so it has no phone number. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mohammad Al-Syouf — CV</title>
+    <style>
+      @page { size: A4; margin: 40pt 45pt 40pt; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font: 9.6pt/12.6pt Arial, 'Liberation Sans', Helvetica, sans-serif; color: #111; }
+      header { text-align: center; }
+      h1 { font-size: 22pt; line-height: 26pt; color: #1f3a63; }
+      header p { font-size: 11pt; line-height: 14pt; }
+      header .c { font-size: 9pt; line-height: 11.6pt; }
+      a { color: #1f3a63; }
+      h2 { margin: 7pt 0 3.4pt; padding-bottom: 1.6pt; border-bottom: 0.75pt solid #1f3a63; font-size: 10.5pt; line-height: 13pt; color: #1f3a63; break-after: avoid; }
+      h3 { margin-top: 3.4pt; font-size: 9.6pt; line-height: 12.6pt; break-after: avoid; }
+      h2 + h3 { margin-top: 0; }
+      p, li { text-align: justify; }
+      header p { text-align: center; }
+      ul { list-style: none; padding-left: 11.2pt; }
+      ul > li { position: relative; margin-top: 0.6pt; }
+      ul > li::before { content: '•'; position: absolute; left: -9.8pt; }
+      ul ul { padding-left: 10.5pt; }
+      ul ul > li { margin-top: 0; text-indent: -8.2pt; }
+      ul ul > li::before { content: '– '; position: static; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Mohammad Al-Syouf</h1>
+      <p>Computer &amp; Flight Navigation Engineer</p>
+      <p class="c">Amman, Jordan | <!--phone--><a href="mailto:mohamadalsyouf15@gmail.com">Email</a> | <a href="https://github.com/MohammadSyouf">GitHub</a> | <a href="https://www.linkedin.com/in/mohammad-al-syouf-27a72a201/">LinkedIn</a> | <a href="https://mohammadsyouf.github.io/portfolio/">Portfolio</a></p>
+    </header>
+
+    <h2>SUMMARY</h2>
+    <p>Embedded systems and navigation engineer working on GNSS/INS and AHRS sensor fusion, state estimation (KF/EKF/ESKF/MSCKF) and vision-based positioning for UAVs. Designed MARSNAV, a 1 kHz GNSS/INS solution on bare-metal PIC firmware, validated it over 20+ hours of fixed-wing flight, and saw it shipped as a commercial MARS Robotics product. Also developed a camera-based visual positioning system (VPS) for navigation in GPS-denied environments.</p>
+
+    <h2>PROFESSIONAL EXPERIENCE</h2>
+    <h3>VLSI Engineer — Al Hussein Technical University (HTU), Amman, Jordan | Present</h3>
+    <h3>R&amp;D Navigation &amp; Embedded Engineer — MARS Robotics, Irbid, Jordan | Oct 2024 – Nov 2026</h3>
+    <ul>
+      <li><b>24-State GNSS/INS Navigation System (MARSNAV)</b>
+        <ul>
+          <li>Designed and delivered MARSNAV, a production-ready 24-state GNSS/INS navigation system in Embedded C on bare-metal PIC MCU firmware, achieving a 1 kHz output rate via ESKF fusion of gyroscope, accelerometer, magnetometer, barometer, and GPS.</li>
+          <li>Integrated UART, SPI, and I2C sensors; validated through 20+ hours of real fixed-wing flight testing. MARSNAV is now commercially deployed as a MARS Robotics product.</li>
+        </ul>
+      </li>
+      <li><b>Visual Positioning System (VPS) – GPS-Denied Navigation</b>
+        <ul>
+          <li>Developed a camera-based visual positioning system providing GPS-independent position estimates with RMS error below 15 m at altitudes up to 1,000 m AGL, running at a 70 Hz output rate on an NVIDIA Jetson Orin NX.</li>
+          <li>Integrated VPS output into the onboard navigation stack as a resilient positioning source for GPS-degraded conditions.</li>
+        </ul>
+      </li>
+      <li><b>7-State AHRS System</b>
+        <ul>
+          <li>Designed and implemented a 7-state Attitude and Heading Reference System using EKF-based fusion of gyroscope, accelerometer, and magnetometer data on embedded hardware; served as the foundation for MARSNAV.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>Intern — Orange Digital Center, Amman, Jordan | Jul 2023 – Oct 2023</h3>
+    <ul>
+      <li>Orange Summer Challenge 2023, themed “Artificial Intelligence of Things (AIoT).” Winner, with team BaGuard.</li>
+      <li>Developed embedded sensor data pipelines and AI/edge-processing algorithms for IoT devices on constrained hardware, working in agile team sprints.</li>
+    </ul>
+    <h3>Instructor — Jordan University of Science and Technology, Irbid, Jordan | Dec 2022 – Mar 2023</h3>
+    <ul>
+      <li>Delivered a 27-hour training course, “Introduction to Arduino,” at the Center of Excellence for Innovative Projects.</li>
+    </ul>
+
+    <h2>TECHNICAL EXPERTISE</h2>
+    <p>GNSS/INS &amp; AHRS Design • Sensor Fusion (KF, EKF, ESKF, MSCKF) • State Estimation &amp; Navigation Algorithms • Visual Positioning / GPS-Denied Navigation • Embedded C/C++ Firmware • Bare-Metal &amp; RTOS Development • Interrupts, Timers, DMA, PWM, ADC, GPIO • UAV Development (PX4) • SIL/HIL/PIL Testing • ROS • FPGA (Verilog) • Control Theory • Modeling &amp; Simulation • Code Optimization</p>
+
+    <h2>TECHNICAL SKILLS</h2>
+    <ul>
+      <li><b>Programming Languages:</b> C, C++, Python, MATLAB, Simulink, Verilog</li>
+      <li><b>Microcontrollers:</b> PIC, ARM Cortex-M (STM32), AVR</li>
+      <li><b>Embedded Tools:</b> MPLAB X, STM32CubeIDE, PlatformIO, Proteus, Quartus Prime</li>
+      <li><b>Communication Protocols:</b> UART, SPI, I2C, CAN, USB</li>
+      <li><b>Software Skills:</b> Image Processing, Computer Vision</li>
+      <li><b>Hardware Skills:</b> Electronics Design &amp; Troubleshooting, Schematic Reading, Sensor Integration</li>
+      <li><b>Lab &amp; Debug Tools:</b> Oscilloscope, Logic Analyzer, JTAG/SWD</li>
+      <li><b>Version Control:</b> Git &amp; GitHub</li>
+    </ul>
+
+    <h2>TECHNICAL PROJECTS</h2>
+    <h3>ResilientNav — Founder &amp; Lead Developer | Personal venture (aspiring startup) | Ongoing</h3>
+    <ul>
+      <li>Navigation SDK, simulator and configurator for UAVs that keep flying when GNSS is jammed, spoofed or lost, and report how far to trust their position.
+        <ul>
+          <li><b>ResilientNav-SDK:</b> C++17 core with a C API and no heap allocation, for Cortex-M microcontrollers and Linux, linked to the autopilot over its own native binary protocol, MAVLink 2 and ROS 2. It covers AHRS, a GNSS/INS error-state filter, integrity monitoring, VIO (SLAM, MSCKF, optimization, loop closure) and visual positioning (VPS).</li>
+          <li><b>ResilientNav-SIM:</b> a full simulator with a mission planner, an integrated open-source autopilot, fixed-wing and multirotor aircraft, real terrain and generated environments, lidar and multi-camera sensors, configurable camera and sensor mounting, a sensor and calibration lab, and GNSS fault scenarios including signal loss and spoofing. It can fly closed-loop on the SDK’s output.</li>
+          <li><b>ResilientNav-CFG:</b> an FSM-based configurator that designs strategy state machines (sensor choice, failure detection, recovery) and compiles them into the bundle the SDK runs.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>LLM-Guided UAV Control — Senior Undergraduate Design Project | Mar 2024 – Feb 2025</h3>
+    <ul>
+      <li>Fine-tuned an LLM to translate natural-language commands into UAV control functions; integrated an NVIDIA Jetson Nano with a PX4 flight controller over UART and validated autonomous mission execution on real hardware.</li>
+    </ul>
+    <h3>Computer Vision SUMO Robot | Apr 2023 – Jul 2023</h3>
+    <ul>
+      <li>Autonomous SUMO robot with real-time object tracking on NVIDIA Jetson Nano; custom 3D-printed chassis with two-axis camera motion (X, Y).</li>
+    </ul>
+    <h3>Firefighting Multirotor | Apr 2022 – Apr 2023</h3>
+    <ul>
+      <li>Funded drone project deploying fire-extinguisher balls over horizontal distance, enabling safe stand-off operation. Won 1st Place — Best Design Award, Faculty of Engineering Robotics Challenge.</li>
+    </ul>
+    <h3>6-DOF Robotic Arm | May 2022 – Oct 2022</h3>
+    <ul>
+      <li>3D-printed and programmed a six-degree-of-freedom arm on a mobile vehicle, controlled via a wearable glove mapping tilt angles (α, β, γ) to spatial coordinates (X, Y, Z). Won 1st Place at the Princess Sumaya University for Technology robotics competition.</li>
+    </ul>
+
+    <h2>EDUCATION</h2>
+    <h3>Bachelor of Science in Computer Engineering — GPA: 3.50/4.0 | 2020 – 2025</h3>
+    <p>Jordan University of Science and Technology, Irbid, Jordan</p>
+
+    <h2>HONORS &amp; AWARDS</h2>
+    <ul>
+      <li>Dean's Honor List (three times), Jordan University of Science and Technology</li>
+      <li>First Place, Best Design Award — Faculty of Engineering Robotics Challenge (FFRC)</li>
+      <li>Third Place, Best Design Award — Jordan National Sumo Contest</li>
+      <li>Winner, Orange Summer Challenge 2023 (AIoT), with team BaGuard</li>
+    </ul>
+
+    <h2>REFERENCES</h2>
+    <p>Available upon request.</p>
+  </body>
+</html>

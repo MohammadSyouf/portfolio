@@ -13,6 +13,11 @@ export const person = {
   coords: { lat: 31.95, lon: 35.93, label: 'AMMAN' },
   tagline:
     'Navigation and embedded systems for UAVs, from 1 kHz GNSS/INS on bare metal to visual positioning without GPS.',
+  // What he does now, and what he is open to: under the buttons in the hero, and in Contact.
+  now: 'VLSI Engineer at HTU',
+  openTo: 'Looking for ResilientNav partners',
+  openToLong: 'Looking for ResilientNav partners: UAV makers, pilot customers and investors.',
+  cv: 'Mohammad_Al-Syouf_CV.pdf', // in public/; made from tools/cv/cv.html
   links: {
     email: 'mohamadalsyouf15@gmail.com',
     github: 'https://github.com/MohammadSyouf',
@@ -55,13 +60,21 @@ export type Role = {
   role: string
   org: string
   place: string
-  start: string // YYYY-MM
-  end: string
+  start: string | null // YYYY-MM; null: not supplied, and not shown
+  end: string | null // null: the current job
   items: readonly ExperienceItem[]
   photo?: Photo // shown beside the entry
 }
 
 export const experience: readonly Role[] = [
+  {
+    role: 'VLSI Engineer',
+    org: 'Al Hussein Technical University (HTU)',
+    place: 'Amman, Jordan',
+    start: null,
+    end: null,
+    items: [],
+  },
   {
     role: 'R&D Navigation & Embedded Engineer',
     org: 'MARS Robotics',

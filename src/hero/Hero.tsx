@@ -3,7 +3,7 @@
 // is the photo beside the text.
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { heroFacts, person } from '../content'
-import { hasWebGL, isMobileLike, prefersReducedMotion } from '../lib/env'
+import { asset, hasWebGL, isMobileLike, prefersReducedMotion } from '../lib/env'
 import { heroDive } from '../lib/droneAway'
 import { gsap, scrollToId, ScrollTrigger } from '../lib/scroll'
 import MotionToggle from '../components/MotionToggle'
@@ -130,7 +130,7 @@ export default function Hero() {
         <p className="mt-6 max-w-[34ch] text-[clamp(1.05rem,1.35vw,1.3rem)] leading-snug text-ink">
           {person.tagline}
         </p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
           <a
             href="#about"
             onClick={(e) => {
@@ -145,12 +145,27 @@ export default function Hero() {
             </span>
           </a>
           <a
+            href={asset(person.cv)}
+            download
+            className="readout inline-flex items-center rounded-full border border-ink px-5 py-3 text-ink transition-colors hover:border-signal hover:bg-signal hover:text-cloud-50"
+          >
+            <span className="sr-only">Download </span>CV ↓
+          </a>
+          <a
             href={person.links.github}
             className="readout text-ink underline decoration-storm-400 underline-offset-4 hover:decoration-signal"
           >
             GitHub ↗
           </a>
         </div>
+        <ul className="readout mt-4 flex max-w-[24rem] flex-wrap gap-x-5 gap-y-1 text-[0.7rem] 2xl:max-w-none text-ink">
+          {[`Now: ${person.now}`, person.openTo].map((x) => (
+            <li key={x} className="flex items-center gap-2 whitespace-nowrap">
+              <span aria-hidden="true" className="size-[6px] shrink-0 rounded-full bg-signal" />
+              {x}
+            </li>
+          ))}
+        </ul>
         <MotionToggle className="mt-8" />
         </div>
         {/* Three figures: stops on the way in, or a plain row without the 3D world. */}

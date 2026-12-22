@@ -30,6 +30,10 @@ education, honors, skills, projects and links. Edit it and push to `main`; the
 workflow rebuilds and redeploys. A `null` field is hidden, never shown as a
 placeholder.
 
+The CV behind the download buttons is `public/Mohammad_Al-Syouf_CV.pdf`, printed from
+`tools/cv/cv.html` (how is at the top of that file). It is public, so it carries no phone
+number.
+
 ## Layout
 
 ```

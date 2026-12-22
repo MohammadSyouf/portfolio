@@ -3,6 +3,7 @@
 // types "Signal acquired", and the links sit on magnetic buttons (fine pointers only; off with reduced motion).
 import { lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { person } from '../content'
+import { asset } from '../lib/env'
 import { useCapabilities, useInView } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
 import Stage from '../scenes/Stage'
@@ -123,6 +124,9 @@ export default function Contact() {
           <p className="mt-6 max-w-[34ch] text-[clamp(1.4rem,2.6vw,2.1rem)] leading-snug">
             Building navigation for robots that have to keep going when GPS doesn't? I'd like to hear about it.
           </p>
+          <p className="mt-5 max-w-[46ch] text-[1.1rem] leading-snug text-sky-200">
+            Currently {person.now}. {person.openToLong}
+          </p>
 
           <ul className="mt-12 flex flex-wrap items-center gap-4">
             <li>
@@ -143,6 +147,13 @@ export default function Contact() {
               <Magnetic enabled={motion}>
                 <a className={`${btn} border border-storm-400 hover:border-cloud-50`} href={person.links.github}>
                   GitHub ↗
+                </a>
+              </Magnetic>
+            </li>
+            <li>
+              <Magnetic enabled={motion}>
+                <a className={`${btn} border border-storm-400 hover:border-cloud-50`} href={asset(person.cv)} download>
+                  Download CV ↓
                 </a>
               </Magnetic>
             </li>
