@@ -98,8 +98,11 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       if (panel) {
         const r = panel.getBoundingClientRect()
         const [bx0, by0, bx1, by1] = mini.bbox
+        // From the hero's own top, which is the page's: the hero is pinned while the camera
+        // travels into the photo, so the scroll position does not say where it is.
+        const heroTop = panel.closest('section')?.getBoundingClientRect().top ?? -window.scrollY
         const L = r.left + window.scrollX
-        const T = r.top + window.scrollY
+        const T = r.top - heroTop
         panelBox.l = L
         panelBox.t = T
         panelBox.w = r.width
@@ -125,7 +128,7 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
           ])
         } else {
         // Keep clear of the headline and the buttons: the loop's left side runs
-        // in the gap beside the text, and its low side in the field under it.
+        // in the gap beside the text, and its low side over the road, clear of the map's markers.
         const h1 = document.querySelector<HTMLElement>('.hero-field h1')?.getBoundingClientRect()
         const cta = document.querySelector<HTMLElement>('.hero-field a[href="#about"]')?.getBoundingClientRect()
         const half = sw * 0.45
@@ -138,7 +141,7 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
           textRight = range.getBoundingClientRect().right
         }
         const textR = textRight + 30
-        const textB = (cta ? cta.bottom + window.scrollY : T + 0.6 * r.height) + 40
+        const textB = (cta ? cta.bottom - heroTop : T + 0.6 * r.height) + 40
         const lowY = Math.min(T + r.height - half * 0.9, Math.max(textB + half * 0.6, T + 0.68 * r.height))
         const gapX = Math.max(textR + half, L - 0.12 * r.width)
         loop = sampleLoop([
@@ -147,7 +150,7 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
           [L + 0.5 * r.width, T + 0.085 * r.height + half * 0.4],
           [L + 0.12 * r.width, T + 0.2 * r.height],
           [gapX, T + 0.42 * r.height], // the gap beside the text
-          [Math.max(textR * 0.55, half + 20), lowY], // the field under the text
+          [L + 0.02 * r.width, T + 0.62 * r.height], // where the map meets the road
           [L + 0.14 * r.width, lowY - 10], // the road
           [L + 0.3 * r.width, T + 0.55 * r.height],
         ])

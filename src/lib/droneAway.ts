@@ -21,3 +21,7 @@ export function setDronePos(x: number, y: number, w: number, op: number, docked:
   dronePos.docked = docked
   dronePos.desk = desk
 }
+
+// How far the camera has travelled into the hero photo (0 = the photo as taken, 1 = through),
+// and how far the pointer has shifted the person on screen, in px, for whatever sits on him.
+export const heroDive = { v: 0, dx: 0, dy: 0 }

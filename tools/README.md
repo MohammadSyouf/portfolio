@@ -210,3 +210,11 @@ The page loads the file only when the section is near, plays it only while it is
 pause button, and shows just the poster under `prefers-reduced-motion` until the visitor presses play.
 Below the desktop breakpoint the caption band is cropped away and the same captions are shown as text
 from `sim-tour-cues.json`, where they can be read on a phone.
+
+## Hero map still
+
+`public/hero/map.webp` is a picture of the 3D map left of the hero photo. It shows
+while the scene loads, and in its place without WebGL or with reduced motion. It is a
+capture of `HeroScene.tsx` at 2560 x 1080 without the flight plan, markers and sweep,
+and with the text area (`uText`) fixed at (-0.3, 0.6). It is cropped from the left edge to a fifth of
+the way into the photo (1912 x 1080). Take it again if the map changes.

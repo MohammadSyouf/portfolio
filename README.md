@@ -54,14 +54,17 @@ tools/                  offline asset pipeline (Python); see tools/README.md
 ## How the hero works
 
 - **Desktop with WebGL**: `src/hero/HeroScene.tsx` (a lazy chunk, so three.js
-  stays out of the initial bundle) composites plate, drone and person in one
-  fragment shader, with per-pixel depth parallax on the plate and one rigid
-  offset each for the drone and the person. The person is never displaced or
-  distorted. Clouds drift inside the sky mask only. On load, a point cloud
-  built from the depth map converges as a scan line passes, revealing the
-  photograph. Rendering stops while the hero is off-screen.
+  stays out of the initial bundle) draws the whole first screen as one 3D world.
+  The photo's depth map is linear down the road, so `world.ts` reads a ground plane,
+  a horizon and a vanishing point off it and gives every pixel a real place. The
+  plate is a mesh displaced by that depth; the person is one flat cut-out standing
+  at his own distance, never displaced or distorted. Left of the photo the ground
+  goes on as a relief map, with a flight plan and three markers (`heroFacts` in
+  `content.ts`). The hero is pinned while the scroll flies the camera down the road.
+  On load a scan crosses the scene and resolves it from a point cloud. Rendering
+  stops while the hero is off-screen.
 - **Mobile, no WebGL, or reduced motion**: `HeroCss.tsx` stacks the same
-  layers as images, with light pointer or scroll parallax (none under reduced
+  layers as images over a still of the map (`public/hero/map.webp`), with light pointer or scroll parallax (none under reduced
   motion). If the WebGL scene does not load within 4.5 s, or loses its
   context, the hero switches to this version.
 

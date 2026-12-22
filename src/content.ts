@@ -20,6 +20,13 @@ export const person = {
   },
 } as const
 
+// The markers on the hero's map. Each figure is from the CV (see experience, below).
+export const heroFacts = [
+  { value: '1 kHz', label: 'GNSS/INS output' },
+  { value: '20+ h', label: 'validated flight' },
+  { value: '< 15 m', label: 'RMS error without GPS' },
+] as const
+
 export const about = [
   'I build the software that tells a drone where it is.',
   'At MARS Robotics I designed MARSNAV: a 24-state GNSS/INS that fuses five sensors at 1 kHz on bare-metal PIC firmware.',

@@ -86,11 +86,19 @@
   aspect-ratio: 3 / 4;
 }
 @media (min-width: 1024px) {
+  /* The gradient runs behind the photo too, so its faded left edge meets the same colours. */
   .hero {
     height: calc(var(--pw) * 4 / 3);
+    background: var(--edge);
   }
   .hero-field {
-    background: var(--edge);
+    background: none;
+  }
+  /* A picture of the map as the 3D scene draws it (tools/README.md). It ends a fifth of
+     the way into the photo, whose edge is faded over it. */
+  .hero-map {
+    background: url('/hero/map.webp') no-repeat right calc(var(--pw) * 0.8) top / auto 100%;
+    mask-image: linear-gradient(to left, transparent calc(var(--pw) * 0.8), #000 calc(var(--pw) * 0.87));
   }
   .hero-panel {
     width: var(--pw);
@@ -99,6 +107,11 @@
   .hero-photo {
     mask-image: linear-gradient(to right, transparent 0, #000 14%);
   }
+}
+
+/* The end of the way in: it rises from the ground into the colour About begins with. */
+.hero-haze {
+  background: linear-gradient(to top, var(--color-cloud-50) 4%, rgb(223 225 230 / 0.82) 32%, rgb(223 225 230 / 0.3) 75%);
 }
 
 /* Drone hover bob for the CSS (non-WebGL) hero. */

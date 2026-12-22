@@ -1,7 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { person } from '../content'
+// The first screen. With WebGL on desktop the whole of it is one 3D world
+// (HeroScene.tsx), pinned while the scroll flies the camera into the photo; elsewhere it
+// is the photo beside the text.
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { heroFacts, person } from '../content'
 import { hasWebGL, isMobileLike, prefersReducedMotion } from '../lib/env'
-import { scrollToId } from '../lib/scroll'
+import { heroDive } from '../lib/droneAway'
+import { gsap, scrollToId } from '../lib/scroll'
 import MotionToggle from '../components/MotionToggle'
 import FlightPath from './FlightPath'
 import HeroCss from './HeroCss'
@@ -21,7 +25,10 @@ export default function Hero() {
   const [mode, setMode] = useState<Mode>(initialMode)
   const [settled, setSettled] = useState(() => mode === 'css')
   const [onScreen, setOnScreen] = useState(true)
-  const panel = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLElement>(null)
+  const copy = useRef<HTMLDivElement>(null)
+  const haze = useRef<HTMLDivElement>(null)
+  const labels = useRef<(HTMLElement | null)[]>([])
 
   // If the scene has not loaded in time, show the photo instead.
   useEffect(() => {
@@ -35,7 +42,7 @@ export default function Hero() {
 
   // Stop rendering while the hero is off-screen.
   useEffect(() => {
-    const el = panel.current
+    const el = root.current
     if (!el) return
     const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0 })
     io.observe(el)
@@ -43,7 +50,6 @@ export default function Hero() {
   }, [])
 
   const onReady = useCallback(() => setMode((m) => (m === 'loading' ? 'webgl' : m)), [])
-  const onProgress = useCallback(() => {}, [])
   const onSettled = useCallback(() => setSettled(true), [])
   const onLost = useCallback(() => {
     setMode('css')
@@ -51,18 +57,61 @@ export default function Hero() {
   }, [])
 
   const useGL = mode !== 'css'
+
+  // The way in: the hero stays put while the camera goes down the road, the text clears,
+  // and haze rises from below, in the colour the next section starts with.
+  useLayoutEffect(() => {
+    if (!useGL || !root.current) return
+    const ctx = gsap.context(() => {
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: root.current,
+          start: 'top top',
+          end: () => `+=${window.innerHeight * 1.5}`,
+          pin: true,
+          scrub: 0.5,
+          invalidateOnRefresh: true,
+        },
+      })
+        .to(heroDive, { v: 1, duration: 1, ease: 'none' }, 0)
+        .to(copy.current, { autoAlpha: 0, y: -60, scale: 1.06, transformOrigin: '0% 60%', duration: 0.3, ease: 'power1.in' }, 0.04)
+        .fromTo(haze.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power1.inOut' }, 0.6)
+    }, root)
+    return () => {
+      ctx.revert()
+      heroDive.v = 0
+    }
+  }, [useGL])
   const lat = `${person.coords.lat.toFixed(2)}°N`
   const lon = `${person.coords.lon.toFixed(2)}°E`
 
   return (
     <section
+      ref={root}
       id="top"
       aria-label="Introduction"
       className="hero relative grid lg:grid-cols-[1fr_auto]"
       style={{ ['--edge' as string]: leftEdgeGradient, ['--sky0' as string]: layers.leftEdge[0].color }}
     >
+      {/* A still of the map: shown faintly while the 3D loads, and in its place without it. */}
+      <div
+        className="hero-map absolute inset-0 transition-opacity duration-700"
+        style={{ opacity: mode === 'css' ? 1 : mode === 'loading' ? 0.45 : 0 }}
+        aria-hidden="true"
+      />
+
+      {/* The 3D world, under everything. */}
+      {useGL && (
+        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+          <Suspense fallback={null}>
+            <HeroScene active={onScreen} labels={labels} onReady={onReady} onSettled={onSettled} onLost={onLost} />
+          </Suspense>
+        </div>
+      )}
+
       {/* The sky field: it continues the photo's left edge, colour for colour. */}
       <div className="hero-field relative flex flex-col px-6 pt-10 pb-8 sm:px-10 lg:pl-28 lg:pr-12 lg:pt-[9vh]">
+        <div ref={copy} className="hero-copy">
         <p className="readout text-heather-800">
           Flight log · WP-00 · {lat} {lon} · {person.coords.label}
         </p>
@@ -99,24 +148,32 @@ export default function Hero() {
           </a>
         </div>
         <MotionToggle className="mt-8" />
+        </div>
+        {/* Three figures: markers standing on the map, or a plain row without it. */}
+        <ul className={useGL ? 'pointer-events-none absolute inset-0' : 'mt-9 grid max-w-md grid-cols-3 gap-4 lg:mt-auto lg:pb-6'}>
+          {heroFacts.map((f, i) => (
+            <li
+              key={f.value}
+              ref={(el) => {
+                labels.current[i] = el
+              }}
+              className={useGL ? 'absolute top-0 left-0 opacity-0' : undefined}
+            >
+              {/* The marker's point is the label's lower left corner. */}
+              <div className={useGL ? 'absolute bottom-0 left-0 w-max max-w-[8.5rem] border-l border-signal pb-1 pl-3' : 'border-l border-signal pl-3'}>
+                <p className="text-[clamp(1.6rem,2.3vw,2.3rem)] leading-none text-ink">{f.value}</p>
+                <p className="readout mt-1.5 text-[0.68rem] text-ink">{f.label}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* The photograph. */}
-      <div ref={panel} className="hero-panel relative overflow-hidden bg-[var(--sky0)]">
+      <div className="hero-panel relative overflow-hidden max-lg:bg-[var(--sky0)]">
         <div className="hero-photo absolute inset-0">
           <HeroCss visible={mode !== 'webgl'} ghost={mode === 'loading'} />
-          {useGL && (
-            <Suspense fallback={null}>
-              <HeroScene
-                active={onScreen}
-                onReady={onReady}
-                onProgress={onProgress}
-                onSettled={onSettled}
-                onLost={onLost}
-              />
-            </Suspense>
-          )}
-          <FlightPath draw={settled} />
+          {!useGL && <FlightPath draw={settled} />}
         </div>
         {mode === 'loading' && (
           <p className="readout absolute inset-x-0 top-1/2 text-center text-heather-800" role="status">
@@ -128,6 +185,7 @@ export default function Hero() {
           to his left.
         </span>
       </div>
+      <div ref={haze} className="hero-haze pointer-events-none absolute inset-0 z-20 opacity-0" aria-hidden="true" />
     </section>
   )
 }
