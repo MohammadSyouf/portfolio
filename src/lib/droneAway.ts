@@ -25,5 +25,7 @@ export function setDronePos(x: number, y: number, w: number, op: number, docked:
 // How far the camera has travelled into the hero photo (0 = the photo as taken, 1 = through),
 // and how far the pointer has shifted the person on screen, in px, for whatever sits on him.
 // `len` is the scroll distance it takes (0 when the hero is not pinned). `gx`, `gy` and `g`
-// are where the drone should lead, in viewport px, and how much it should (0..1).
-export const heroDive = { v: 0, dx: 0, dy: 0, len: 0, gx: 0, gy: 0, g: 0 }
+// are where the drone should lead, in viewport px, and how much it should (0..1). `skyline`
+// is the horizon in px: on the way in the drone stays under it and the aircraft over it, so
+// the two never cross.
+export const heroDive = { v: 0, dx: 0, dy: 0, len: 0, gx: 0, gy: 0, g: 0, skyline: 0 }

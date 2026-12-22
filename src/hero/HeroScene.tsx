@@ -14,7 +14,7 @@ import * as THREE from 'three'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
-import { droneAway, heroDive } from '../lib/droneAway'
+import { droneAway, dronePos, heroDive } from '../lib/droneAway'
 import Aircraft from '../scenes/Aircraft'
 import { Studio } from '../scenes/kit'
 import { heightTexture } from '../scenes/terrain'
@@ -495,6 +495,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
   const stops = useRef<(THREE.Group | null)[]>([])
   const feet = useRef<(THREE.Mesh | null)[]>([])
   const plane = useRef<THREE.Group>(null)
+  const sky = useRef(0) // how much of the aircraft is there, 0..1
   const intro = useRef({ right: 0, bottom: 0 }) // the introduction's edges, px
   const boxes = useRef<ReturnType<typeof measure>[]>([])
   const prop = useRef<THREE.Group>(null)
@@ -644,6 +645,8 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     m.path.opacity = s.plan * (1 - THREE.MathUtils.smoothstep(p, 0.84, 0.97)) * 0.95
     m.path.dashOffset = -t * 0.12
 
+    heroDive.skyline = HORIZON * size.height
+
     // The stops. Far off, a label is only its figure; closer, it gains its name, then its story.
     let guide = 0
     let gx = 0
@@ -684,7 +687,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       if (at > guide) {
         guide = at
         gx = Math.max(150, x - box.w * k * 0.62) + 34 * Math.sin(t * 0.8)
-        gy = y - box.h * k - 78 + 14 * Math.sin(t * 1.3)
+        gy = y - box.h * k - dronePos.w * 0.42 - 22 + 8 * Math.sin(t * 1.3)
       }
     })
     if (guide > 0) {
@@ -698,8 +701,14 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     const a = -t * 0.55
     m.orbit.uniforms.uTurn.value = a
     if (plane.current) {
+      // It flies above eye level, so it is always over the skyline, and it is only there while
+      // the drone is wholly under it (at rest the drone has the sky to itself).
+      const under = dronePos.y - dronePos.w * 0.325 - heroDive.skyline
+      const room = THREE.MathUtils.smoothstep(under, 0, 10) * THREE.MathUtils.smoothstep(p, 0.08, 0.16)
+      if (s.done) sky.current = Math.min(room, THREE.MathUtils.damp(sky.current, room, 5, Math.min(delta, 0.25)))
+      m.orbit.uniforms.uOn.value *= sky.current
       plane.current.visible = m.orbit.uniforms.uOn.value > 0.02
-      if (s.done) plane.current.scale.setScalar(THREE.MathUtils.damp(plane.current.scale.x, 0.44, 3, dt))
+      plane.current.scale.setScalar(Math.max(0.001, 0.44 * sky.current))
       plane.current.position.set(Math.cos(a) * 1.05, 0.05 * Math.sin(t * 0.9), Math.sin(a) * 1.05)
       plane.current.rotation.set(0, Math.PI - a, 0)
       plane.current.rotateZ(-0.42)
@@ -722,9 +731,9 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
           </mesh>
           {i === 0 && <mesh geometry={geo.signal} material={m.signal} frustumCulled={false} renderOrder={4} />}
           {i === 1 && (
-            <group position={[1.4, 1.5, -0.35]}>
+            <group position={[1.3, 2.2, -0.35]}>
               <mesh geometry={geo.orbit} material={m.orbit} frustumCulled={false} renderOrder={4} />
-              <group ref={plane} scale={0.001}>{settled && <Aircraft prop={prop} />}</group>
+              <group ref={plane} scale={0.001}>{settled && <Aircraft prop={prop} layer={5} />}</group>
             </group>
           )}
           {i === 2 && <mesh geometry={geo.fix} material={m.fix} position={[1.05, 0.02, 0.1]} frustumCulled={false} renderOrder={4} />}

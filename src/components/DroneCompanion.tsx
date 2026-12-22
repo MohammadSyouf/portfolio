@@ -197,6 +197,7 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     let gLead = 0 // how much it is leading the camera, and where to
     let gx0 = sx
     let gy0 = sy
+    let lastTick = performance.now()
     // The cursor (viewport px; far away until the mouse moves) and the drone's escape offset.
     let pcx = -9999
     let pcy = -9999
@@ -255,16 +256,20 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       // While the hero is pinned the drone leads the camera instead, and leaves near the end.
       const t = clamp01((ss - Math.max(0, heroDive.len - vh * 0.35)) / (vh * 0.9))
       const lead = mq.matches ? heroDive.g : 0
-      gLead += (lead - gLead) * 0.08
-      gx0 += (heroDive.gx - gx0) * 0.07
-      gy0 += (heroDive.gy - gy0) * 0.07
+      // By the clock, not by the frame, so a slow device is not left behind.
+      const dt = Math.min(0.25, (now - lastTick) / 1000)
+      lastTick = now
+      gLead += (lead - gLead) * (1 - Math.exp(-5 * dt))
+      const follow = 1 - Math.exp(-4.4 * dt)
+      gx0 += (heroDive.gx - gx0) * follow
+      gy0 += (heroDive.gy - gy0) * follow
       const e = ease(t)
       // On phones the loop is drawn on the photo, so it scrolls with it.
       const myS = lerp(mq.matches ? my : my - raw, gy0, gLead)
       const x = lerp(lerp(mx, gx0, gLead), droneX, e)
       const y = lerp(myS, railY, e) - 80 * Math.sin(Math.PI * t) // a lift on the way
       // A touch larger when low in the frame (nearer the camera).
-      const wLoop = sw * lerp(0.8 + 0.3 * clamp01(myS / vh), 0.72, gLead)
+      const wLoop = sw * lerp(0.8 + 0.3 * clamp01(myS / vh), Math.min(0.72, (vh * 0.145) / sw), gLead) // small enough to fit between the skyline and a label
       const w = lerp(wLoop, endW, e)
 
       // Keep away from the cursor: inside a ring around it the drone is pushed to the ring's edge
@@ -311,7 +316,10 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       kx += (tkx - kx) * 0.3
       ky += (tky - ky) * 0.3
       const gx = fx + kx
-      const gy = fy + ky
+      // Leading the camera, it keeps under the skyline, whatever pushes it: the aircraft over
+      // the second stop has the sky. The limit comes in with the lead, and goes with it.
+      const floor = heroDive.skyline + (w * ASPECT) / 2 + 12 - (1 - gLead * (1 - e)) * vh
+      const gy = Math.max(fy + ky, floor)
 
       setX(gx)
       setY(gy)

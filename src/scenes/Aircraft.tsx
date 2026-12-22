@@ -333,9 +333,11 @@ type Props = {
   aim?: RefObject<CameraAim>
   /** Set to a point just in front of the camera's lens. */
   eye?: RefObject<THREE.Group | null>
+  /** Render order, for a scene built of see-through layers: it is then drawn with them, in its place. */
+  layer?: number
 }
 
-export default function Aircraft({ prop, aim, eye }: Props) {
+export default function Aircraft({ prop, aim, eye, layer }: Props) {
   const m = useMemo(() => materials(), [])
   const geo = useMemo(() => {
     const deg = Math.PI / 180
@@ -400,9 +402,14 @@ export default function Aircraft({ prop, aim, eye }: Props) {
   useEffect(() => {
     root.current?.traverse((o) => {
       const mesh = o as THREE.Mesh
-      if (mesh.isMesh && mesh.material !== m.disc) mesh.castShadow = mesh.receiveShadow = true
+      if (!mesh.isMesh) return
+      if (mesh.material !== m.disc) mesh.castShadow = mesh.receiveShadow = true
+      if (layer === undefined) return
+      // Solid parts are normally drawn before anything see-through, and the sky would cover them.
+      mesh.renderOrder = layer
+      ;(mesh.material as THREE.Material).transparent = true
     })
-  }, [m])
+  }, [m, layer])
 
   return (
     <group ref={root}>
