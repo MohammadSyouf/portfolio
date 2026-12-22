@@ -1,12 +1,15 @@
 // WP-03 Flight log: experience and education along the road. A strip of
 // asphalt runs down the left; the red trajectory, jagged like the crack in the
 // hero photo, draws itself down the log as you scroll.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { education, experience, honors } from '../content'
+import { lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { education, experience, honors, type ExperienceItem } from '../content'
 import { asset } from '../lib/env'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
+import Stage from '../scenes/Stage'
 import SectionHead from './SectionHead'
+
+const MarsnavScene = lazy(() => import('../scenes/MarsnavScene'))
 
 function fmt(ym: string): string {
   const [y, m] = ym.split('-')
@@ -108,15 +111,18 @@ export default function Timeline() {
                 <p className="mt-1 text-xl italic text-heather-800">{r.org}</p>
                 <div className={r.items.length > 1 ? 'mt-6 grid gap-8 md:grid-cols-2' : 'mt-4'}>
                   {r.items.map((it, i) => (
-                    <div key={i} className={r.items.length > 1 && i === 0 ? 'md:col-span-2' : ''}>
-                      {it.name && <h4 className="readout text-ink">{it.name}</h4>}
-                      <ul className="mt-2 max-w-[62ch] space-y-1.5 text-[1.05rem] leading-snug">
-                        {it.points.map((p) => (
-                          <li key={p} className="relative pl-4 before:absolute before:top-[0.6em] before:left-0 before:h-px before:w-2 before:bg-storm-400">
-                            {p}
-                          </li>
-                        ))}
-                      </ul>
+                    <div key={i} className={`${r.items.length > 1 && i === 0 ? 'md:col-span-2' : ''} ${it.model ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
+                      <div>
+                        {it.name && <h4 className="readout text-ink">{it.name}</h4>}
+                        <ul className="mt-2 max-w-[62ch] space-y-1.5 text-[1.05rem] leading-snug">
+                          {it.points.map((p) => (
+                            <li key={p} className="relative pl-4 before:absolute before:top-[0.6em] before:left-0 before:h-px before:w-2 before:bg-storm-400">
+                              {p}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      {it.model && <Model model={it.model} />}
                     </div>
                   ))}
                 </div>
@@ -165,6 +171,36 @@ export default function Timeline() {
         </div>
       </div>
     </section>
+  )
+}
+
+/** A product from the entry, in 3D, with the attitude it reads. */
+function Model({ model }: { model: NonNullable<ExperienceItem['model']> }) {
+  const { motion, webgl } = useCapabilities()
+  const readout = useRef<(HTMLElement | null)[]>([])
+  const sceneProps = useMemo(() => ({ readout }), [])
+  if (!webgl) return null
+  return (
+    <figure className="lg:-mt-28">
+      <Stage scene={MarsnavScene} sceneProps={sceneProps} className="project-stage relative aspect-[5/4] w-full" />
+      <figcaption className="readout mt-1 text-heather-800">
+        <span className="flex flex-wrap gap-x-4 text-ink" aria-hidden="true">
+          {['Roll', 'Pitch', 'Yaw'].map((k, i) => (
+            <span key={k}>
+              {k}{' '}
+              <span
+                className="inline-block w-[3.6rem] text-signal tabular-nums"
+                ref={(el) => {
+                  readout.current[i] = el
+                }}
+              />
+            </span>
+          ))}
+        </span>
+        {motion && <span className="mt-2 block text-ink">{model.hint}</span>}
+        {model.name} · {model.caption}
+      </figcaption>
+    </figure>
   )
 }
 

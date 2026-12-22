@@ -44,7 +44,12 @@ export const aboutScenes = [
   'The shell is the uncertainty: it grows until the next fix',
 ] as const
 
-export type ExperienceItem = { name: string | null; points: readonly string[] }
+export type ExperienceItem = {
+  name: string | null
+  points: readonly string[]
+  /** The 3D model shown beside the item (src/scenes/MarsnavScene.tsx). */
+  model?: { id: 'marsnav'; name: string; caption: string; hint: string }
+}
 export type Photo = { src: string; alt: string; caption: string; width: number; height: number }
 export type Role = {
   role: string
@@ -72,6 +77,7 @@ export const experience: readonly Role[] = [
           'Integrated UART, SPI and I2C sensors; validated over 20+ hours of real fixed-wing flight.',
           'Commercially deployed as a MARS Robotics product.',
         ],
+        model: { id: 'marsnav', name: 'MARSNAV GNSS/INS 100', caption: 'Modelled from a picture of the product, approximate', hint: 'Move across it: it reads its own attitude' },
       },
       {
         name: 'Visual Positioning System (GPS-denied)',

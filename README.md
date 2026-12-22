@@ -86,12 +86,15 @@ model files.
   photographs and the firefighter robot (`FirefighterRobot.tsx`) from its CAD drawing,
   both by eye. The glove (`ControlGlove.tsx`) and the multirotor are illustrations.
   The page labels each.
+- **Flight log** (`MarsnavScene.tsx`): the MARSNAV unit, modelled by eye from a picture
+  of the product. The pointer tilts it, and it reads out its own roll, pitch and yaw. An
+  experience item with a `model` in `content.ts` shows it.
 - **Contact** (`GlobeScene.tsx`): 24 satellites on six planes, with a link from
   Amman to each one above its horizon. The land points come from
   `tools/make_land.mjs` (Natural Earth outlines, public domain).
 
 With reduced motion the project models and the globe are still frames and the About
-flight is not loaded. A switch in the footer turns all animation off or on.
+flight is not loaded. A visitor whose system asks for reduced motion can turn it on in the hero.
 
 ## Asset pipeline
 
