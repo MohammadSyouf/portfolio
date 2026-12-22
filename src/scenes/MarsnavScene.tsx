@@ -20,16 +20,18 @@ export type MarsnavProps = {
 }
 
 const W = 1.34 // along the connector side
-const D = 1.12
+const D = 1.2
 const H = 0.63
-const CORNER = 0.17 // chamfer of the upright corners
-const TOP = 0.12 // chamfer round the lid
+const CORNER = 0.17 // chamfer of the two upright corners on the connector side
+const BACK = 0.018 // the two at the back are sharp
+const TOP = 0.105 // chamfer round the lid
 
 /** The case: an eight-sided block with a chamfered lid. Flat faces, each with its own texture coordinates. */
 function caseGeometry(): THREE.BufferGeometry {
   const ring = (inset: number, y: number): THREE.Vector3[] => {
     const [x, z, c] = [W / 2 - inset, D / 2 - inset, CORNER - inset * 0.586]
-    return [[x - c, z], [x, z - c], [x, -z + c], [x - c, -z], [-x + c, -z], [-x, -z + c], [-x, z - c], [-x + c, z]].map(([a, b]) => new THREE.Vector3(a, y, b))
+    const b = BACK
+    return [[x - c, z], [x, z - c], [x, -z + b], [x - b, -z], [-x + b, -z], [-x, -z + b], [-x, z - c], [-x + c, z]].map(([px, pz]) => new THREE.Vector3(px, y, pz))
   }
   const rings = [ring(0.018, 0), ring(0, 0.018), ring(0, H - TOP), ring(TOP, H)]
   const pos: number[] = []
@@ -112,13 +114,13 @@ function lidPrint(): THREE.CanvasTexture {
   c.width = w
   c.height = h
   const g = c.getContext('2d')!
-  const ink = '#a9adb3'
+  const ink = '#85888e'
   g.fillStyle = g.strokeStyle = ink
   g.textBaseline = 'middle'
   g.font = '900 98px "Arial Black", "Helvetica Neue", Arial, sans-serif'
   g.fillText('MARS ROBOTICS', 90, h - 250, 700)
   g.fillStyle = '#e2452c'
-  g.fillRect(804, h - 214, 58, 15)
+  g.fillRect(800, h - 288, 58, 16)
   // Z out of the lid, X toward the connectors, Y to the left.
   g.translate(1150, 440)
   g.scale(1.22, 1.22)
@@ -180,8 +182,8 @@ function Unit({ readout, still }: MarsnavProps & { still: boolean }) {
     () => ({
       box: caseGeometry(),
       ear: earGeometry(),
-      multi: barrel(0.128, 0.117, 0.1, 0.27, 11),
-      sma: barrel(0.066, 0.056, 0.047, 0.25, 12),
+      multi: barrel(0.128, 0.117, 0.1, 0.165, 7),
+      sma: barrel(0.066, 0.056, 0.047, 0.145, 7),
       nutA: new THREE.CylinderGeometry(0.168, 0.168, 0.05, 6).rotateX(Math.PI / 2),
       nutB: new THREE.CylinderGeometry(0.105, 0.105, 0.042, 6).rotateX(Math.PI / 2),
     }),
@@ -212,7 +214,7 @@ function Unit({ readout, still }: MarsnavProps & { still: boolean }) {
       body.current.rotation.set(-a.pitch, a.yaw, a.roll, 'YXZ')
       body.current.position.y = 0.2 + (still ? 0 : 0.02 * Math.sin(t * 1.1))
     }
-    if (pulse.current) pulse.current.emissiveIntensity = still || t % 1 < 0.14 ? 2.2 : 0.35
+    if (pulse.current) pulse.current.emissiveIntensity = still || t % 1 < 0.14 ? 2.4 : 0.3
     const out = readout.current
     ;[a.roll, a.pitch, a.yaw].forEach((v, i) => {
       const el = out?.[i]
@@ -238,12 +240,12 @@ function Unit({ readout, still }: MarsnavProps & { still: boolean }) {
         <mesh geometry={geo.nutA} material={m.nickel} position-z={0.025} />
         <Cyl at={[0, 0, 0.056]} r={0.142} h={0.014} axis="z" m={m.nickel} seg={48} />
         <mesh geometry={geo.multi} material={m.nickel} position-z={0.05} />
-        <Cyl at={[0, 0, 0.17]} r={0.097} h={0.03} axis="z" m={m.dark} seg={40} />
-        <Box at={[0, 0.092, 0.25]} size={[0.022, 0.018, 0.12]} m={m.dark} />
+        <Cyl at={[0, 0, 0.115]} r={0.097} h={0.02} axis="z" m={m.dark} seg={40} />
+        <Box at={[0, 0.092, 0.165]} size={[0.022, 0.018, 0.085]} m={m.dark} />
         {Array.from({ length: 7 }, (_, i) => (i / 7) * Math.PI * 2).map((a) => (
-          <Cyl key={a} at={[Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.215]} r={0.0075} h={0.08} axis="z" m={m.gold} seg={12} />
+          <Cyl key={a} at={[Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.145]} r={0.0075} h={0.06} axis="z" m={m.gold} seg={12} />
         ))}
-        <Cyl at={[0, 0, 0.215]} r={0.0075} h={0.08} axis="z" m={m.gold} seg={12} />
+        <Cyl at={[0, 0, 0.145]} r={0.0075} h={0.06} axis="z" m={m.gold} seg={12} />
       </group>
 
       {/* The antenna connector. */}
@@ -251,15 +253,15 @@ function Unit({ readout, still }: MarsnavProps & { still: boolean }) {
         <Cyl at={[0, 0, 0.006]} r={0.112} h={0.012} axis="z" m={m.gold} seg={40} />
         <mesh geometry={geo.nutB} material={m.gold} position-z={0.034} />
         <mesh geometry={geo.sma} material={m.gold} position-z={0.05} />
-        <Cyl at={[0, 0, 0.18]} r={0.045} h={0.1} axis="z" m={m.ptfe} seg={32} />
-        <Cyl at={[0, 0, 0.232]} r={0.011} h={0.01} axis="z" m={m.gold} seg={16} />
+        <Cyl at={[0, 0, 0.13]} r={0.045} h={0.07} axis="z" m={m.ptfe} seg={32} />
+        <Cyl at={[0, 0, 0.167]} r={0.011} h={0.01} axis="z" m={m.gold} seg={16} />
       </group>
 
       {/* Two green lights: one steady, one beating once a second. */}
       {[0.345, 0.195].map((y, i) => (
         <mesh key={y} position={[0.415, y, front - 0.004]}>
           <sphereGeometry args={[0.031, 24, 18]} />
-          <meshStandardMaterial ref={i ? pulse : undefined} color="#0b5c1c" emissive="#17b83a" emissiveIntensity={i ? 0.35 : 1.1} roughness={0.25} />
+          <meshStandardMaterial ref={i ? pulse : undefined} color="#0a4d17" emissive="#0f8f2b" emissiveIntensity={i ? 0.35 : 0.8} roughness={0.25} />
         </mesh>
       ))}
 
