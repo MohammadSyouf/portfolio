@@ -7,7 +7,6 @@ neither the site's build nor GitHub Actions needs Python, a GPU or any models.
 |---|---|---|---|
 | A. Hero layers (2.5D from the photo) | `tools/make_layers.py` | `public/hero/*`, `public/og.jpg`, `src/generated/hero-layers.json` | done |
 | B1. Quadcopter model (F450 CAD frame + Sculta avionics) | `tools/make_quad.py` | `public/models/quad.glb` | done |
-| B2. Blueprint of the quadcopter (Sculta) | `npm run assets:sculpt` | `public/blueprints/quad.svg` | done |
 | C. Compression (gltf-transform, meshopt) | inside both scripts | in place | done |
 
 ## A. Hero layers
@@ -173,8 +172,8 @@ The script does the following:
    The output is about 400 KB and loads only when the projects section is
    near.
 
-`npm run assets:sculpt` writes only the quad's blueprint, and leaves this model
-alone. The page calls the model what it is: a CAD frame with modelled
+`npm run assets:sculpt` writes only the avionics, to `tools/.cache`, and leaves this
+model alone. The page calls the model what it is: a CAD frame with modelled
 avionics, not a scan.
 
 ## B2. ResilientNav-SIM video (`public/video/`)

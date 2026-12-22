@@ -45,7 +45,6 @@ src/
 public/hero/            layer images from the asset pipeline
 public/brand/           the ResilientNav mark (the project's own logo)
 public/models/          .glb models from sculpt/ (meshopt-compressed)
-public/blueprints/      .svg drawings from sculpt/
 sculpt/                 Sculta-Pipe scripts and their build script
 tools/                  offline asset pipeline (Python); see tools/README.md
 .github/workflows/      build and deploy to GitHub Pages
@@ -59,8 +58,10 @@ tools/                  offline asset pipeline (Python); see tools/README.md
   a horizon and a vanishing point off it and gives every pixel a real place. The
   plate is a mesh displaced by that depth; the person is one flat cut-out standing
   at his own distance, never displaced or distorted. Left of the photo the ground
-  goes on as a relief map, with a flight plan and three markers (`heroFacts` in
-  `content.ts`). The hero is pinned while the scroll flies the camera down the road.
+  goes on as a relief map with a flight plan. The hero is pinned while the scroll flies
+  the camera along it, past three stops (`heroFacts` in `content.ts`): each figure
+  grows as it nears, tells its story, and has its own drawing. `WAY` in `HeroScene.tsx`
+  sets the pace. The drone leads the camera from stop to stop.
   On load a scan crosses the scene and resolves it from a point cloud. Rendering
   stops while the hero is off-screen.
 - **Mobile, no WebGL, or reduced motion**: `HeroCss.tsx` stacks the same
@@ -99,36 +100,21 @@ big-LaMa. Setup, exact commands and model licences are in
 [`tools/README.md`](tools/README.md). Its outputs are committed, so building
 the site never needs Python.
 
-### Models and blueprints (Sculta)
+### Quadcopter model
 
-`sculpt/*.sculta` are Sculta-Pipe scripts:
-
-- `quad.sculta`: the quadcopter from the photo, as an approximate
-  F450-class model. It provides the quad blueprint and the avionics (PX4
-  flight controller, GPS mast, Jetson Nano) of the 3D model.
-
-The 3D quadcopter itself (`public/models/quad.glb`) is built by
-`tools/make_quad.py` from a CAD model of the F450 frame plus those avionics; see
-[`tools/README.md`](tools/README.md#b1-quadcopter-model).
-
-Regenerate the other models and every drawing with:
+`public/models/quad.glb` is built by `tools/make_quad.py` from a CAD model of the F450
+frame plus avionics (PX4 flight controller, GPS mast, Jetson Nano); see
+[`tools/README.md`](tools/README.md#b1-quadcopter-model). The avionics come from
+`sculpt/quad.sculta`, a Sculta-Pipe script:
 
 ```sh
-npm run assets:sculpt
+npm run assets:sculpt   # writes tools/.cache/quad_sculta.glb, for make_quad.py
 ```
 
-`sculpt/build.mjs` runs `sculta eval --strict --scene` for each script. It
-writes a multi-part `.glb` and a three-view `.svg`, restyles the drawing to the
-site palette, and compresses the `.glb` with gltf-transform (meshopt). The page
-loads the models with Drei's `useGLTF`. All motion and materials are done in
-R3F.
-
-Sculta (`sculta-3d`, GPL-3.0) is a dev dependency and runs only at build
-time. None of its code ships in the site. The outputs are committed. If a
-model or drawing is missing, its section falls back to text, or to the
-blueprint image in place of the 3D model.
-
-The models are drawings, not scans: the page labels them that way.
+Sculta (`sculta-3d`, GPL-3.0) is a dev dependency and runs only at build time. None of
+its code ships in the site. The page loads the model with Drei's `useGLTF`; all motion
+and materials are done in R3F. If the model is missing, or on phones, the section shows
+the drone from the photo and the part notes. The model is not a scan, and the page says so.
 
 ## Quality checks
 

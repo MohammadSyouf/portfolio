@@ -2,7 +2,7 @@
 // the stage is pinned while you scroll: the drone cut out of the hero photo
 // gives way to the Sculta 3D model, which turns, explodes into labelled parts
 // and reassembles; then it can be turned by dragging, and each part has a dot that
-// opens a short note. Elsewhere the stage shows the model's blueprint and the notes as a list.
+// opens a short note. Elsewhere the stage shows the drone from the photo and the notes as a list.
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Fallback from '../components/Fallback'
 import { projects, quadParts } from '../content'
@@ -37,27 +37,6 @@ function PhotoDrone({ className, style }: { className?: string; style?: React.CS
         ...style,
       }}
     />
-  )
-}
-
-function Blueprint() {
-  return (
-    <div className="mt-6">
-      <img
-        src={asset('blueprints/quad.svg')}
-            width={1200}
-            height={900}
-        alt="Three-view blueprint of the quadcopter model: front, side, top and isometric views."
-        className="w-full mix-blend-multiply"
-        loading="lazy"
-        onError={(e) => {
-          // No drawing: hide the caption with it.
-          const box = e.currentTarget.parentElement
-          if (box) box.style.display = 'none'
-        }}
-      />
-      <p className="readout mt-2 text-heather-800">Sculta model blueprint · approximate dimensions</p>
-    </div>
   )
 }
 
@@ -171,7 +150,7 @@ export default function LlmFeature() {
                   }}
                   className="absolute inset-0"
                 >
-                <Fallback fallback={<Blueprint />}>
+                <Fallback fallback={<PartNotes />}>
                   <Suspense fallback={null}>
                     <QuadScene
                       active={visible}
@@ -283,7 +262,6 @@ export default function LlmFeature() {
           ) : (
             <figure className="flex h-full flex-col">
               <PhotoDrone className="mx-auto w-[70%]" />
-              <Blueprint />
               <PartNotes />
             </figure>
           )}
