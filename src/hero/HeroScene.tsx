@@ -15,13 +15,15 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { droneAway, heroDive } from '../lib/droneAway'
+import Aircraft from '../scenes/Aircraft'
 import { heightTexture } from '../scenes/terrain'
 import { crack, heroUrls } from './layers'
 import { ASPECT, DEPTH_SLOPE, DEPTH_ZERO, EYE, FOCAL, groundZ, HORIZON, MAP_GLSL, mapY, onMap, rayX, rayY, VANISH } from './world'
 
+
 export type HeroSceneProps = {
   active: boolean // false when off-screen: the render loop stops
-  /** The labels of the map's markers; the scene places them. */
+  /** The labels of the stops; the scene places them. */
   labels: RefObject<(HTMLElement | null)[]>
   onReady: () => void
   onSettled: () => void
@@ -32,14 +34,38 @@ const GRID = { x: 180, y: 240 } // point-cloud resolution
 const LEFT = -2.7 // how far the map runs, in photo widths left of the photo
 const PERSON_Z = groundZ(0.985) // where his feet are
 const DRONE_Z = 3.4
-const DIVE = new THREE.Vector3(-0.28, 0.3, -6.2) // where the scroll takes the camera
 
-/** The markers: across the field (0 left, 1 at the photo), down the hero, and pole height as a share of it. */
-const MARKERS = [
-  { x: 0.15, v: 0.945, pole: 0.09 },
-  { x: 0.42, v: 0.845, pole: 0.075 },
-  { x: 0.7, v: 0.755, pole: 0.065 },
+/* The way in: camera depth against scroll. It slows at each stop and moves on between them. */
+const WAY: [number, number][] = [
+  [0, 0],
+  [0.17, 0.55],
+  [0.38, 2.75],
+  [0.52, 3.2],
+  [0.72, 5.55],
+  [0.88, 6.1],
+  [1, 6.6],
 ]
+function wayIn(p: number): number {
+  let i = 0
+  while (i < WAY.length - 2 && p > WAY[i + 1][0]) i++
+  const slope = (a: number, b: number) => (WAY[b][1] - WAY[a][1]) / (WAY[b][0] - WAY[a][0])
+  const tan = (k: number) => (k === 0 ? 1.2 : k === WAY.length - 1 ? slope(k - 1, k) : Math.min(slope(k - 1, k), slope(k, k + 1)))
+  const [x0, y0] = WAY[i]
+  const [x1, y1] = WAY[i + 1]
+  const h = x1 - x0
+  const t = Math.min(1, Math.max(0, (p - x0) / h))
+  const [t2, t3] = [t * t, t * t * t]
+  return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * h * tan(i) + (3 * t2 - 2 * t3) * y1 + (t3 - t2) * h * tan(i + 1)
+}
+
+/** The stops: how far down the road each stands, and where it is on arrival (0 the window's left edge, 1 the photo). */
+const STOPS = [
+  { z: 2.7, seen: 2.2, at: 0.45 },
+  { z: 5.75, seen: 2.9, at: 0.47 },
+  { z: 8.6, seen: 2.95, at: 0.47 },
+]
+const NEAR = 2.9 // a label is full size at this distance
+const LIFT = 0.12 // how high over the ground a label starts, metres
 
 const raw = (hex: string) => {
   const n = parseInt(hex.slice(1), 16)
@@ -129,8 +155,9 @@ const mapFrag = /* glsl */ `
 
     // The lidar's sweep, going out over the ground.
     float d = length(vW.xz - vec2(0.2, -2.2));
-    float ring = exp(-pow((d - uSweep) / (0.05 + 0.045 * far), 2.0)) + 0.35 * exp(-max(uSweep - d, 0.0) * 1.1) * step(d, uSweep);
-    col = mix(col, uSignal, ring * 0.26 * edge * calm * (1.0 - smoothstep(9.0, 20.0, d)));
+    float eye = length(vW - cameraPosition);
+    float ring = exp(-pow((d - uSweep) / (0.03 + 0.03 * eye), 2.0)) + 0.35 * exp(-max(uSweep - d, 0.0) * 1.1) * step(d, uSweep);
+    col = mix(col, uSignal, ring * 0.24 * edge * calm * smoothstep(1.6, 4.0, eye) * (1.0 - smoothstep(9.0, 20.0, d)));
 
     col = mix(col, uHaze, max(smoothstep(6.0, 26.0, far) * 0.9, 0.55 * quiet(s) * smoothstep(3.0, 9.0, far)));
     float a = 1.0 - smoothstep(26.0, 48.0, far);
@@ -195,6 +222,94 @@ const cutFrag = /* glsl */ `
     vec4 c = texture2D(uMap, vUv);
     vec2 s = screenUV();
     gl_FragColor = vec4(scanned(c.rgb, s), c.a * uOn * uncovered(s));
+  }
+`
+
+/* ---------- what is drawn at the stops ---------- */
+
+const flatVert = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+/* 1 kHz: a scope trace. Grey, what the sensors say; red, the fused output, running through it. */
+const signalFrag = /* glsl */ `
+  precision highp float;
+  uniform float uOn, uTime;
+  varying vec2 vUv;
+  float h1(float n) { return fract(sin(mod(n, 613.0) * 12.9898) * 43758.5453); }
+  float truth(float x) { return 0.5 + 0.2 * sin(x * 5.0) + 0.1 * sin(x * 11.3 + 1.0); }
+  float raw(float x) {
+    float k = x * 26.0;
+    float i = floor(k);
+    return truth(x) + (mix(h1(i), h1(i + 1.0), smoothstep(0.0, 1.0, fract(k))) - 0.5) * 0.42;
+  }
+  float trace(float y, float x, float f0, float f1, float dx, float w) {
+    float slope = (f1 - f0) / dx * fwidth(vUv.x) / fwidth(vUv.y);
+    return 1.0 - smoothstep(w, w + 1.0, abs(y - f0) / fwidth(vUv.y) / sqrt(1.0 + slope * slope));
+  }
+  void main() {
+    float x = vUv.x * 2.2 + uTime * 0.35;
+    float dx = 0.004;
+    float grey = trace(vUv.y, x, raw(x), raw(x + dx), dx * 0.4545, 0.4);
+    float red = trace(vUv.y, x, truth(x), truth(x + dx), dx * 0.4545, 1.3);
+    float base = (1.0 - smoothstep(0.5, 1.5, vUv.y / fwidth(vUv.y))) * 0.5;
+    float tick = (1.0 - smoothstep(0.3, 1.2, abs(fract(vUv.x * 20.0 - 0.5) - 0.5) / fwidth(vUv.x * 20.0))) * step(vUv.y, 0.07) * 0.6;
+    vec3 col = mix(vec3(0.28, 0.29, 0.35), vec3(0.56, 0.13, 0.23), red);
+    float ends = smoothstep(0.0, 0.04, vUv.x) * (1.0 - smoothstep(0.7, 1.0, vUv.x));
+    gl_FragColor = vec4(col, max(max(grey * 0.55, red), max(base, tick)) * ends * uOn);
+  }
+`
+
+/* 20+ h: the aircraft's trail round its turn. */
+const orbitFrag = /* glsl */ `
+  precision highp float;
+  uniform float uOn, uTurn;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.9;
+    float r = length(p);
+    float w = fwidth(r);
+    float line = 1.0 - smoothstep(0.8, 1.9, abs(r - 1.05) / w);
+    float a = atan(-p.y, p.x);
+    float behind = fract((a - uTurn) / 6.28318);
+    gl_FragColor = vec4(0.56, 0.13, 0.23, line * (0.12 + 0.88 * pow(1.0 - behind, 1.5)) * uOn);
+  }
+`
+
+/* < 15 m: the error circle, and fixes landing inside it. */
+const fixFrag = /* glsl */ `
+  precision highp float;
+  uniform float uOn, uTime;
+  varying vec2 vUv;
+  float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.3;
+    float r = length(p);
+    float w = fwidth(r);
+    float a = atan(p.y, p.x);
+    float edge = 1.0 - smoothstep(1.0, 2.1, abs(r - 1.0) / w);
+    float inner = (1.0 - smoothstep(0.4, 1.4, abs(r - 0.5) / w)) * step(0.5, fract(a * 6.3662)) * 0.6;
+    float fill = 0.1 * (1.0 - smoothstep(0.98, 1.0, r));
+    vec2 q = abs(p) / fwidth(p);
+    float cross = (1.0 - smoothstep(0.4, 1.4, min(q.x, q.y))) * step(r, 1.12) * 0.35;
+    float dots = 0.0;
+    for (int i = 0; i < 22; i++) {
+      float n = float(i);
+      float life = uTime * 0.16 + n / 22.0;
+      float k = floor(life);
+      float age = fract(life);
+      float an = h1(n + k * 7.3) * 6.28318;
+      // Errors bunch toward the middle, as real ones do.
+      float rr = pow(h1(n * 3.1 + k * 5.7), 0.75) * 0.86;
+      float d = length(p - vec2(cos(an), sin(an)) * rr);
+      dots = max(dots, (1.0 - smoothstep(0.026, 0.026 + w, d)) * (1.0 - age));
+      dots = max(dots, (1.0 - smoothstep(0.6, 1.8, abs(d - age * 0.9 - 0.03) / w)) * (1.0 - smoothstep(0.0, 0.14, age)));
+    }
+    gl_FragColor = vec4(0.56, 0.13, 0.23, max(max(max(edge, inner), max(cross, fill)), dots) * uOn);
   }
 `
 
@@ -311,6 +426,13 @@ function cloudGeometry(): THREE.BufferGeometry {
   return g
 }
 
+/** A label's own size, unscaled, and the parts the scene moves. */
+function measure(el: HTMLElement) {
+  const box = el.querySelector<HTMLElement>('[data-stop]')
+  const story = el.querySelector<HTMLElement>('[data-here]')
+  return { w: box?.offsetWidth ?? 0, h: box?.offsetHeight ?? 0, story: (story?.offsetHeight ?? 0) + 12, pole: el.querySelector<HTMLElement>('[data-pole]') }
+}
+
 function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'active'>) {
   const textures = useLoader(THREE.TextureLoader, URLS)
   const gl = useThree((s) => s.gl)
@@ -340,7 +462,6 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     const mat = (vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, depthOn: boolean) =>
       new THREE.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthTest: depthOn, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...shared, ...uniforms } })
     const path = new LineMaterial({ color: '#8f223a', linewidth: 2, dashed: true, dashSize: 0.11, gapSize: 0.08, transparent: true, opacity: 0, depthTest: false })
-    const poles = new THREE.LineBasicMaterial({ color: '#8f223a', transparent: true, opacity: 0, depthTest: false })
     return {
       shared,
       sky: mat(skyVert, skyFrag, { uSky: { value: skyPlate } }, false),
@@ -350,7 +471,9 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       drone: mat(cutVert, cutFrag, { uMap: { value: drone }, uOn: { value: 1 } }, false),
       cloud: mat(pointsVert, pointsFrag, { uColor: { value: photo }, uDepth: { value: depthFull }, uIntro: { value: 0 }, uSize: { value: 2 } }, false),
       path,
-      poles,
+      signal: mat(flatVert, signalFrag, { uOn: { value: 0 } }, false),
+      orbit: mat(flatVert, orbitFrag, { uOn: { value: 0 }, uTurn: { value: 0 } }, false),
+      fix: mat(flatVert, fixFrag, { uOn: { value: 0 } }, false),
     }
   }, [textures])
   // The map hides what is behind its own hills.
@@ -360,15 +483,20 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
   }, [m])
 
   const geo = useMemo(
-    () => ({ sky: new THREE.PlaneGeometry(2, 2), map: mapGeometry(), plate: plateGeometry(), person: frameAt(PERSON_Z), drone: frameAt(DRONE_Z), cloud: cloudGeometry(), poles: new THREE.BufferGeometry(), rings: new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2) }),
+    () => ({ sky: new THREE.PlaneGeometry(2, 2), map: mapGeometry(), plate: plateGeometry(), person: frameAt(PERSON_Z), drone: frameAt(DRONE_Z), cloud: cloudGeometry(), signal: new THREE.PlaneGeometry(1.9, 0.42).translate(0.97, 0.3, 0), orbit: new THREE.PlaneGeometry(2.9, 2.9).rotateX(-Math.PI / 2), fix: new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), rings: new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2) }),
     [],
   )
 
   // The photo's frame on the canvas: full height, against the right edge (index.css: .hero-panel).
   const pw = size.height * ASPECT
   const left = size.width - pw
-  const tops = useRef<THREE.Vector3[]>([])
+  const spot = useRef<THREE.Vector3[]>([])
+  const stops = useRef<(THREE.Group | null)[]>([])
   const feet = useRef<(THREE.Mesh | null)[]>([])
+  const plane = useRef<THREE.Group>(null)
+  const intro = useRef({ right: 0, bottom: 0 }) // the introduction's edges, px
+  const boxes = useRef<ReturnType<typeof measure>[]>([])
+  const prop = useRef<THREE.Group>(null)
   const lines = useMemo(() => [new Line2(new LineGeometry(), m.path), new Line2(new LineGeometry(), m.path)], [m])
 
   useEffect(() => {
@@ -388,29 +516,26 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       const range = document.createRange()
       if (words) range.selectNodeContents(words)
       const right = words ? copy.offsetLeft + range.getBoundingClientRect().width : copy.offsetWidth
+      intro.current = { right: right + 16, bottom: copy.offsetTop + copy.offsetHeight }
       m.shared.uText.value.set((right - left) / pw, (copy.offsetTop + copy.offsetHeight) / size.height)
     }
     m.cloud.uniforms.uSize.value = Math.max(1.5, (pw / GRID.x) * dpr * 1.15)
     m.path.resolution.set(size.width, size.height)
 
-    // The markers, and the flight plan through them to the road and the skyline.
-    const u = (x: number) => (x * left) / pw - left / pw
-    // They stand under the text: on a short window the far ones come closer.
-    const room = m.shared.uText.value.y + 0.03 + 66 / size.height + MARKERS[2].pole
-    const far = Math.min(0.88, Math.max(MARKERS[2].v, room))
-    const vs = [MARKERS[0].v, Math.max(MARKERS[1].v, (MARKERS[0].v + far) / 2), far]
-    const pole: number[] = []
-    tops.current = MARKERS.map((k2, i) => {
-      const p = onMap(u(k2.x), vs[i])
-      feet.current[i]?.position.set(p.x, p.y + 0.012, p.z)
-      pole.push(p.x, p.y, p.z, p.x, p.y + (k2.pole * -p.z) / FOCAL, p.z)
-      return new THREE.Vector3(p.x, p.y + (k2.pole * -p.z) / FOCAL, p.z)
+    // The stops, and the flight plan through them to the skyline.
+    boxes.current = []
+    const spots = STOPS.map((k2, i) => {
+      const x = rayX((k2.at * left) / pw - left / pw) * k2.seen
+      const p = new THREE.Vector3(x, mapY(x, -k2.z), -k2.z)
+      stops.current[i]?.position.copy(p)
+      return p
     })
-    geo.poles.setAttribute('position', new THREE.Float32BufferAttribute(pole, 3))
+    spot.current = spots
     const lay = (pts: THREE.Vector3[]) =>
-      new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(260).flatMap((p) => [p.x, Math.max(p.y, mapY(p.x, p.z)) + 0.015, p.z])
-    const plan = [onMap(u(-0.06), 1.04), ...MARKERS.map((k2, i) => onMap(u(k2.x), vs[i])), onMap(u(MARKERS[2].x + 0.24), far - 0.012), onMap(0.08, 0.56), onMap(0.2, 0.475), onMap(VANISH - 0.01, 0.447)]
-    const road = [...crack.map(([a, b]) => onMap(a, b)).reverse(), onMap(0.3, 0.5), onMap(0.265, 0.462), onMap(VANISH + 0.005, 0.447)]
+      new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(320).flatMap((p) => [p.x, Math.max(p.y, mapY(p.x, p.z)) + 0.015, p.z])
+    const [a, b, c] = spots
+    const plan = [new THREE.Vector3(a.x + 0.25, -EYE, -0.9), a, b, c, onMap(0.08, 0.5), onMap(0.2, 0.462), onMap(VANISH - 0.01, 0.447)]
+    const road = [...crack.map(([x, y]) => onMap(x, y)).reverse(), onMap(0.3, 0.5), onMap(0.265, 0.462), onMap(VANISH + 0.005, 0.447)]
     ;[plan, road].forEach((pts, i) => {
       lines[i].geometry.dispose()
       lines[i].geometry = new LineGeometry()
@@ -431,10 +556,10 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
   }, [])
 
   // The scan-in: the camera settles into the photo's own viewpoint as the scan crosses.
-  const intro = useRef({ reveal: 1.3, cloud: 0, back: 1, plan: 0, done: false })
+  const scan = useRef({ reveal: 1.3, cloud: 0, back: 1, plan: 0, done: false })
   useEffect(() => {
     onReady()
-    const s = intro.current
+    const s = scan.current
     const end = -left / pw - 0.25
     const tl = gsap.timeline({
       onComplete: () => {
@@ -469,7 +594,7 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       Object.values(geo).forEach((g) => g.dispose())
       lines.forEach((l) => l.geometry.dispose())
       m.shared.uH.value.dispose()
-      for (const x of [m.sky, m.map, m.plate, m.person, m.drone, m.cloud, m.path, m.poles]) x.dispose()
+      for (const x of [m.sky, m.map, m.plate, m.person, m.drone, m.cloud, m.path, m.signal, m.orbit, m.fix]) x.dispose()
       for (const t of textures) t.dispose()
       useLoader.clear(THREE.TextureLoader, URLS)
       heroDive.dx = heroDive.dy = 0
@@ -483,10 +608,11 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
     const t = state.clock.elapsedTime
-    const s = intro.current
+    const s = scan.current
     const end = -left / pw - 0.25
     const p = heroDive.v
-    const go = p * p * (3 - 2 * p) * 0.8 + p * 0.2
+    const depth = wayIn(p)
+    const go = depth / WAY[WAY.length - 1][1]
 
     m.shared.uTime.value = t
     m.shared.uDive.value = go
@@ -500,9 +626,9 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     ptr.current.lerp(target.current, 1 - Math.exp(-2.5 * dt))
     const lean = 1 - 0.5 * go
     camera.position.set(
-      DIVE.x * go + ptr.current.x * 0.075 * lean - 0.1 * s.back,
-      DIVE.y * go + (ptr.current.y + 1) * 0.02 * lean + 0.008 * (1 + Math.sin(t * 0.7)) + 0.05 * s.back,
-      DIVE.z * go - 1.3 * s.back,
+      -0.4 * go + ptr.current.x * 0.075 * lean - 0.1 * s.back,
+      0.3 * go + (ptr.current.y + 1) * 0.02 * lean + 0.008 * (1 + Math.sin(t * 0.7)) + 0.05 * s.back,
+      -depth - 1.3 * s.back,
     )
     camera.updateMatrixWorld()
 
@@ -511,24 +637,70 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
     heroDive.dx = -camera.position.x * px
     heroDive.dy = camera.position.y * px
 
-    // Flight plan, markers and their labels: shown once scanned, gone before the camera passes them.
-    const show = s.plan * (1 - THREE.MathUtils.smoothstep(p, 0.12, 0.4))
-    m.path.opacity = s.plan * (1 - THREE.MathUtils.smoothstep(p, 0.5, 0.8)) * 0.95
+    // The flight plan, shown once scanned, gone as the haze comes up.
+    m.path.opacity = s.plan * (1 - THREE.MathUtils.smoothstep(p, 0.84, 0.97)) * 0.95
     m.path.dashOffset = -t * 0.12
-    m.poles.opacity = show
-    feet.current.forEach((f, i) => {
-      if (!f) return
-      const beat = (t * 0.45 + i * 0.33) % 1
-      f.scale.setScalar(0.05 + beat * 0.13)
-      ;(f.material as THREE.MeshBasicMaterial).opacity = (1 - beat) * show
-    })
-    tops.current.forEach((w, i) => {
+
+    // The stops. Far off, a label is only its figure; closer, it gains its name, then its story.
+    let guide = 0
+    let gx = 0
+    let gy = 0
+    spot.current.forEach((w, i) => {
+      const away = -w.z - depth // metres still to go
+      const near = (1 - THREE.MathUtils.smoothstep(away, 3.4, 4.2)) * (i ? 1 : THREE.MathUtils.smoothstep(p, 0.04, 0.1))
+      const here = (1 - THREE.MathUtils.smoothstep(away, 3.5, 4.4)) * THREE.MathUtils.smoothstep(p, 0.05, 0.13)
+      const gone = THREE.MathUtils.smoothstep(away, 1.15, 1.75)
+      const on = s.plan * gone * (1 - THREE.MathUtils.smoothstep(p, 0.88, 0.98))
+      const f = feet.current[i]
+      if (f) {
+        const beat = (t * 0.45 + i * 0.33) % 1
+        f.scale.setScalar(0.06 + beat * 0.16)
+        ;(f.material as THREE.MeshBasicMaterial).opacity = (1 - beat) * on
+      }
+      ;[m.signal, m.orbit, m.fix][i].uniforms.uOn.value = on * (i === 0 ? THREE.MathUtils.smoothstep(p, 0.03, 0.12) : 1)
       const el = labels.current?.[i]
       if (!el) return
-      v.copy(w).project(camera)
-      el.style.transform = `translate3d(${((v.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.height).toFixed(1)}px, 0)`
-      el.style.opacity = show.toFixed(3)
+      const box = (boxes.current[i] ??= measure(el))
+      v.set(w.x, w.y, w.z).project(camera)
+      const x = (v.x * 0.5 + 0.5) * size.width
+      const foot = (-v.y * 0.5 + 0.5) * size.height
+      // Full size on arrival, small with distance; the first one waits small under the text.
+      const k = THREE.MathUtils.clamp(NEAR / Math.max(0.4, away), 0.34, 1.2) * (i ? 1 : THREE.MathUtils.lerp(0.55, 0.95, THREE.MathUtils.smoothstep(p, 0.02, 0.13)))
+      const lift = (LIFT * FOCAL * size.height) / Math.max(0.4, away) + here * box.story * k
+      const y = foot - lift
+      // Never over the introduction, nor half off the window.
+      const clear = x - box.w * k > intro.current.right || y - box.h * k > intro.current.bottom ? 1 : THREE.MathUtils.smoothstep(p, 0.08, 0.15)
+      const inside = THREE.MathUtils.smoothstep(x - box.w * k * 0.5, 20, 110)
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${k.toFixed(3)})`
+      el.style.opacity = (on * clear * inside).toFixed(3)
+      if (box.pole) box.pole.style.height = `${(box.h + lift / k).toFixed(1)}px`
+      for (const n of el.querySelectorAll<HTMLElement>('[data-near]')) n.style.opacity = near.toFixed(2)
+      for (const n of el.querySelectorAll<HTMLElement>('[data-here]')) n.style.opacity = here.toFixed(2)
+      // The drone hovers over the label of the stop being visited.
+      const at = here * gone * inside
+      if (at > guide) {
+        guide = at
+        gx = Math.max(150, x - box.w * k * 0.62) + 34 * Math.sin(t * 0.8)
+        gy = y - box.h * k - 78 + 14 * Math.sin(t * 1.3)
+      }
     })
+    if (guide > 0) {
+      heroDive.gx = gx
+      heroDive.gy = gy
+    }
+    // Between stops it flies on to the next one; it is let go when the camera arrives in the haze.
+    heroDive.g = THREE.MathUtils.smoothstep(p, 0.05, 0.12)
+
+    // The aircraft over the second stop: a level turn, banked, its trail behind it.
+    const a = -t * 0.55
+    m.orbit.uniforms.uTurn.value = a
+    if (plane.current) {
+      plane.current.visible = m.orbit.uniforms.uOn.value > 0.02
+      plane.current.position.set(Math.cos(a) * 1.05, 0.05 * Math.sin(t * 0.9), Math.sin(a) * 1.05)
+      plane.current.rotation.set(0, Math.PI - a, 0)
+      plane.current.rotateZ(-0.42)
+    }
+    if (prop.current) prop.current.rotation.z += dt * 34
   })
 
   return (
@@ -538,11 +710,24 @@ function World({ labels, onReady, onSettled, onLost }: Omit<HeroSceneProps, 'act
       <mesh geometry={geo.plate} material={m.plate} frustumCulled={false} renderOrder={2} />
       <primitive object={lines[0]} renderOrder={3} />
       <primitive object={lines[1]} renderOrder={3} />
-      <lineSegments geometry={geo.poles} material={m.poles} frustumCulled={false} renderOrder={4} />
-      {MARKERS.map((k, i) => (
-        <mesh key={k.x} ref={(el) => { feet.current[i] = el }} geometry={geo.rings} frustumCulled={false} renderOrder={4}>
-          <meshBasicMaterial color="#8f223a" transparent depthTest={false} side={THREE.DoubleSide} />
-        </mesh>
+      <hemisphereLight args={['#ffffff', '#b7b0a7', 2.2]} />
+      <directionalLight position={[3, 5, 2]} intensity={2.4} />
+      {STOPS.map((k, i) => (
+        <group key={k.z} ref={(el) => { stops.current[i] = el }}>
+          <mesh ref={(el) => { feet.current[i] = el }} geometry={geo.rings} position-y={0.012} frustumCulled={false} renderOrder={4}>
+            <meshBasicMaterial color="#8f223a" transparent depthTest={false} side={THREE.DoubleSide} />
+          </mesh>
+          {i === 0 && <mesh geometry={geo.signal} material={m.signal} frustumCulled={false} renderOrder={4} />}
+          {i === 1 && (
+            <group position={[0.95, 1.5, -0.3]}>
+              <mesh geometry={geo.orbit} material={m.orbit} frustumCulled={false} renderOrder={4} />
+              <group ref={plane} scale={0.44}>
+                <Aircraft prop={prop} />
+              </group>
+            </group>
+          )}
+          {i === 2 && <mesh geometry={geo.fix} material={m.fix} position={[1.05, 0.02, 0.1]} frustumCulled={false} renderOrder={4} />}
+        </group>
       ))}
       <points ref={cloud} geometry={geo.cloud} material={m.cloud} frustumCulled={false} renderOrder={5} />
       <mesh geometry={geo.drone} material={m.drone} frustumCulled={false} renderOrder={6} />

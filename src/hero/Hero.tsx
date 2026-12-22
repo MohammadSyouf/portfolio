@@ -15,6 +15,7 @@ const HeroScene = lazy(() => import('./HeroScene'))
 
 type Mode = 'css' | 'loading' | 'webgl'
 const LOAD_TIMEOUT_MS = 4500
+const DIVE_SCREENS = 2.8 // how much scrolling the way in takes, in screens
 
 function initialMode(): Mode {
   if (prefersReducedMotion() || isMobileLike() || !hasWebGL()) return 'css'
@@ -67,19 +68,19 @@ export default function Hero() {
         scrollTrigger: {
           trigger: root.current,
           start: 'top top',
-          end: () => `+=${window.innerHeight * 1.5}`,
+          end: () => `+=${(heroDive.len = window.innerHeight * DIVE_SCREENS)}`,
           pin: true,
           scrub: 0.5,
           invalidateOnRefresh: true,
         },
       })
         .to(heroDive, { v: 1, duration: 1, ease: 'none' }, 0)
-        .to(copy.current, { autoAlpha: 0, y: -60, scale: 1.06, transformOrigin: '0% 60%', duration: 0.3, ease: 'power1.in' }, 0.04)
-        .fromTo(haze.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power1.inOut' }, 0.6)
+        .to(copy.current, { autoAlpha: 0, y: -60, scale: 1.06, transformOrigin: '0% 60%', duration: 0.15, ease: 'power1.in' }, 0.02)
+        .fromTo(haze.current, { opacity: 0 }, { opacity: 1, duration: 0.16, ease: 'power1.inOut' }, 0.84)
     }, root)
     return () => {
       ctx.revert()
-      heroDive.v = 0
+      heroDive.v = heroDive.len = heroDive.g = 0
     }
   }, [useGL])
   const lat = `${person.coords.lat.toFixed(2)}°N`
@@ -149,7 +150,7 @@ export default function Hero() {
         </div>
         <MotionToggle className="mt-8" />
         </div>
-        {/* Three figures: markers standing on the map, or a plain row without it. */}
+        {/* Three figures: stops on the way in, or a plain row without the 3D world. */}
         <ul className={useGL ? 'pointer-events-none absolute inset-0' : 'mt-9 grid max-w-md grid-cols-3 gap-4 lg:mt-auto lg:pb-6'}>
           {heroFacts.map((f, i) => (
             <li
@@ -159,11 +160,26 @@ export default function Hero() {
               }}
               className={useGL ? 'absolute top-0 left-0 opacity-0' : undefined}
             >
-              {/* The marker's point is the label's lower left corner. */}
-              <div className={useGL ? 'absolute bottom-0 left-0 w-max max-w-[8.5rem] border-l border-signal pb-1 pl-3' : 'border-l border-signal pl-3'}>
-                <p className="text-[clamp(1.6rem,2.3vw,2.3rem)] leading-none text-ink">{f.value}</p>
-                <p className="readout mt-1.5 text-[0.68rem] text-ink">{f.label}</p>
-              </div>
+              {useGL ? (
+                // It hangs to the left of its pole, whose foot is the stop: what is drawn there has
+                // the right side. It is laid out at the size it has on arrival; the scene scales it
+                // with distance and brings in the small print, which sits below the figure.
+                <div className="absolute right-0 bottom-0 w-max pr-5 text-right" data-stop>
+                  <span className="absolute top-0 right-0 w-[2px] bg-signal" data-pole />
+                  <p className="text-[clamp(3rem,5.2vw,5.2rem)] leading-[0.9] tracking-[-0.02em] text-ink">{f.value}</p>
+                  <p className="readout mt-2 text-ink" data-near>
+                    {f.label}
+                  </p>
+                  <p className="absolute top-full right-5 mt-2 w-[24ch] text-balance text-[clamp(1.05rem,1.35vw,1.3rem)] leading-snug text-ink" data-here>
+                    {f.detail}
+                  </p>
+                </div>
+              ) : (
+                <div className="border-l border-signal pl-3">
+                  <p className="text-[clamp(1.6rem,2.3vw,2.3rem)] leading-none text-ink">{f.value}</p>
+                  <p className="readout mt-1.5 text-[0.68rem] text-ink">{f.label}</p>
+                </div>
+              )}
             </li>
           ))}
         </ul>

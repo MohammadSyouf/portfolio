@@ -20,11 +20,11 @@ export const person = {
   },
 } as const
 
-// The markers on the hero's map. Each figure is from the CV (see experience, below).
+// The stops on the hero's map, in the order the camera reaches them. `detail` shows at the stop. Each figure is from the CV (see experience, below).
 export const heroFacts = [
-  { value: '1 kHz', label: 'GNSS/INS output' },
-  { value: '20+ h', label: 'validated flight' },
-  { value: '< 15 m', label: 'RMS error without GPS' },
+  { value: '1 kHz', label: 'GNSS/INS output', detail: 'MARSNAV: 24 states, five sensors fused on bare-metal PIC firmware.' },
+  { value: '20+ h', label: 'validated flight', detail: 'Flown on real fixed-wing aircraft, now a commercial product.' },
+  { value: '< 15 m', label: 'RMS error without GPS', detail: 'Position from a camera alone, up to 1,000 m above ground.' },
 ] as const
 
 export const about = [
@@ -291,7 +291,7 @@ export type DemoLine = { command: string; action: string }
 
 export type Project = {
   id: string
-  feature?: 'hero' | 'blueprint'
+  feature?: 'hero' | 'sim'
   name: string
   kind?: string
   period?: { start: string; end: string | null }
@@ -313,7 +313,7 @@ export type Project = {
 export const projects: readonly Project[] = [
   {
     id: 'resilientnav',
-    feature: 'blueprint',
+    feature: 'sim',
     name: 'ResilientNav',
     kind: 'Founder & lead developer · personal venture · ongoing',
     tagline: 'Navigation that keeps working when GPS does not.',

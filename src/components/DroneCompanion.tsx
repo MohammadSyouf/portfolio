@@ -1,7 +1,7 @@
 // The drone in the photo, alive. Once the hero has resolved it lifts off the
 // photo with its rotors spinning and cruises a smooth loop over a wide area of
-// the hero: the sky, the road, and the open field beside the text. On the first
-// scroll it leaves the loop, flies left across the hero while shrinking and
+// the hero: the sky, the road, and the open field beside the text. While the camera
+// travels into the photo it leads, from stop to stop; then it leaves the hero, flies left across the hero while shrinking and
 // joins the waypoint rail; from there its height is how far down the page you
 // are, with a dashed trail behind it, and it lands at the last waypoint. It keeps
 // away from the mouse cursor: it eases out of the cursor's way, leans into the
@@ -12,7 +12,7 @@
 import { useEffect, useRef } from 'react'
 import mini from '../generated/drone-mini.json'
 import { asset } from '../lib/env'
-import { setDroneAway, setDronePos } from '../lib/droneAway'
+import { heroDive, setDroneAway, setDronePos } from '../lib/droneAway'
 import { photoFrame } from '../lib/photoFrame'
 import { useCapabilities } from '../lib/hooks'
 import { gsap } from '../lib/scroll'
@@ -194,6 +194,9 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
     let mx = sx
     let my = sy
     let vx = 0
+    let gLead = 0 // how much it is leading the camera, and where to
+    let gx0 = sx
+    let gy0 = sy
     // The cursor (viewport px; far away until the mouse moves) and the drone's escape offset.
     let pcx = -9999
     let pcy = -9999
@@ -249,14 +252,19 @@ export default function DroneCompanion({ sections }: { sections: boolean }) {
       my = ny
 
       // The first screen of scrolling: leave the loop, fly to the rail.
-      const t = clamp01(ss / (vh * 0.9))
+      // While the hero is pinned the drone leads the camera instead, and leaves near the end.
+      const t = clamp01((ss - Math.max(0, heroDive.len - vh * 0.35)) / (vh * 0.9))
+      const lead = mq.matches ? heroDive.g : 0
+      gLead += (lead - gLead) * 0.08
+      gx0 += (heroDive.gx - gx0) * 0.07
+      gy0 += (heroDive.gy - gy0) * 0.07
       const e = ease(t)
       // On phones the loop is drawn on the photo, so it scrolls with it.
-      const myS = mq.matches ? my : my - raw
-      const x = lerp(mx, droneX, e)
+      const myS = lerp(mq.matches ? my : my - raw, gy0, gLead)
+      const x = lerp(lerp(mx, gx0, gLead), droneX, e)
       const y = lerp(myS, railY, e) - 80 * Math.sin(Math.PI * t) // a lift on the way
       // A touch larger when low in the frame (nearer the camera).
-      const wLoop = sw * (0.8 + 0.3 * clamp01(myS / vh))
+      const wLoop = sw * lerp(0.8 + 0.3 * clamp01(myS / vh), 0.72, gLead)
       const w = lerp(wLoop, endW, e)
 
       // Keep away from the cursor: inside a ring around it the drone is pushed to the ring's edge
